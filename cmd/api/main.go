@@ -11,7 +11,7 @@ import (
 )
 
 type service struct {
-	posts *sqlite.PostModel
+	posts *sqlite.Repository
 }
 
 func main() {

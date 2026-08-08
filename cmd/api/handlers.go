@@ -21,7 +21,25 @@ func listAll(service *service) http.HandlerFunc {
 
 			json.NewEncoder(w).Encode(movies)
 		case "actor":
+			actors, err := service.posts.FindAllActors(ctx)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+
+			json.NewEncoder(w).Encode(actors)
 		case "genre":
+			genres, err := service.posts.FindAllGenres(ctx)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+
+			json.NewEncoder(w).Encode(genres)
 		default:
 			http.Error(w, "Unknown Entity", http.StatusBadRequest)
 		}
