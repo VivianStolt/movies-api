@@ -1,10 +1,10 @@
 package database
 
 import (
-	"movies-API/internal/models/sqlite"
+	"movies-API/internal/models/repository"
 )
 
-func CreateDatabase(repository *sqlite.Repository) error {
+func CreateDatabase(repository *repository.Repository) error {
 	if err := createTables(repository); err != nil {
 		return err
 	}
@@ -14,7 +14,7 @@ func CreateDatabase(repository *sqlite.Repository) error {
 	return nil
 }
 
-func createTables(repository *sqlite.Repository) error {
+func createTables(repository *repository.Repository) error {
 	if err := createTableMovie(repository); err != nil {
 		return err
 	}
@@ -34,7 +34,7 @@ func createTables(repository *sqlite.Repository) error {
 	return nil
 }
 
-func createTableMovie(repository *sqlite.Repository) error {
+func createTableMovie(repository *repository.Repository) error {
 	sql := `CREATE TABLE IF NOT EXISTS Movie (
 				id INTEGER PRIMARY KEY,
 				title TEXT NOT NULL,
@@ -46,7 +46,7 @@ func createTableMovie(repository *sqlite.Repository) error {
 	return err
 }
 
-func createTableActor(repository *sqlite.Repository) error {
+func createTableActor(repository *repository.Repository) error {
 	sql := `CREATE TABLE IF NOT EXISTS Actor (
 				id INTEGER PRIMARY KEY,
 				name TEXT NOT NULL,
@@ -57,7 +57,7 @@ func createTableActor(repository *sqlite.Repository) error {
 	return err
 }
 
-func createTableGenre(repository *sqlite.Repository) error {
+func createTableGenre(repository *repository.Repository) error {
 	sql := `CREATE TABLE IF NOT EXISTS Genre (
 				id INTEGER PRIMARY KEY,
 				name TEXT NOT NULL
@@ -67,7 +67,7 @@ func createTableGenre(repository *sqlite.Repository) error {
 	return err
 }
 
-func createTableGenreMovie(repository *sqlite.Repository) error {
+func createTableGenreMovie(repository *repository.Repository) error {
 	sql := `CREATE TABLE IF NOT EXISTS Genre_Movie (
 				genre_id INT NOT NULL,
 				movie_id INT NOT NULL,
@@ -80,7 +80,7 @@ func createTableGenreMovie(repository *sqlite.Repository) error {
 	return err
 }
 
-func createTableActorMovie(repository *sqlite.Repository) error {
+func createTableActorMovie(repository *repository.Repository) error {
 	sql := `CREATE TABLE IF NOT EXISTS Actor_Movie (
 				actor_id INT NOT NULL,
 				movie_id INT NOT NULL,
@@ -93,7 +93,7 @@ func createTableActorMovie(repository *sqlite.Repository) error {
 	return err
 }
 
-func insertDatas(repository *sqlite.Repository) error {
+func insertDatas(repository *repository.Repository) error {
 	if err := insertDataMovies(repository); err != nil {
 		return err
 	}
@@ -106,7 +106,7 @@ func insertDatas(repository *sqlite.Repository) error {
 	return nil
 }
 
-func insertDataMovies(repository *sqlite.Repository) error {
+func insertDataMovies(repository *repository.Repository) error {
 	sql := `INSERT INTO Movie (title, releaseYear, duration) VALUES 
 			('Inception', 2010, 148),
 			('The Shawshank Redemption', 1994, 142),
@@ -122,7 +122,7 @@ func insertDataMovies(repository *sqlite.Repository) error {
 	return err
 }
 
-func insertDataActors(repository *sqlite.Repository) error {
+func insertDataActors(repository *repository.Repository) error {
 	sql := `INSERT INTO Actor (name, birthDate) VALUES 
 			('Leonardo DiCaprio', '1974-11-11'),
 			('Morgan Freeman', '1937-06-01'),
@@ -138,7 +138,7 @@ func insertDataActors(repository *sqlite.Repository) error {
 	return err
 }
 
-func insertDataGenres(repository *sqlite.Repository) error {
+func insertDataGenres(repository *repository.Repository) error {
 	sql := `INSERT INTO Genre (name) VALUES 
 			('Action'),
 			('Comedy'),

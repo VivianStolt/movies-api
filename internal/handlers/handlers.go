@@ -2,17 +2,17 @@ package handlers
 
 import (
 	"encoding/json"
-	"movies-API/internal/models/sqlite"
+	"movies-API/internal/models/repository"
 	"net/http"
 )
 
-func Routes(repository *sqlite.Repository) http.Handler {
+func Routes(repository *repository.Repository) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/{entity}", ListAll(repository))
 	return mux
 }
 
-func ListAll(repository *sqlite.Repository) http.HandlerFunc {
+func ListAll(repository *repository.Repository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		entity := r.PathValue("entity")
 		ctx := r.Context()
