@@ -6,7 +6,7 @@ import (
 	"log"
 	"movies-API/internal/database"
 	"movies-API/internal/handlers"
-	"movies-API/internal/models/sqlite"
+	"movies-API/internal/models/repository"
 	"net/http"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -22,7 +22,7 @@ func main() {
 
 	defer db.Close()
 
-	repository := sqlite.NewRepository(db)
+	repository := repository.NewRepository(db)
 	if err := database.CreateDatabase(repository); err != nil {
 		fmt.Println(err)
 		return
