@@ -9,17 +9,16 @@ type Movie struct {
 	Duration    int
 }
 
-type Genre struct {
-	ID   int
-	Name string
-}
-
 type Actor struct {
 	ID        int
 	Name      string
 	BirthDate time.Time
 }
 
+type Genre struct {
+	ID   int
+	Name string
+}
 type Genre_Movie struct {
 	GenreID int
 	MovieID int
