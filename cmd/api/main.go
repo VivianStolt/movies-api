@@ -4,15 +4,13 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
-	"movies-API/internal/models/sqlite"
+	"movies-API/internal/database"
+	"movies-API/internal/handlers"
+	"movies-API/internal/models/repository"
 	"net/http"
 
 	_ "github.com/mattn/go-sqlite3"
 )
-
-type service struct {
-	posts *sqlite.Repository
-}
 
 func main() {
 	// connect to the SQLite database
@@ -24,17 +22,13 @@ func main() {
 
 	defer db.Close()
 
-	service := service{
-		posts: sqlite.NewRepository(db),
+	repository := repository.NewRepository(db)
+	if err := database.CreateDatabase(repository); err != nil {
+		fmt.Println(err)
+		return
 	}
 
-	handler := service.routes()
-	// create the genre table
-	// _, err = CreateTable(db)
-	// if err != nil {
-	// 	fmt.Println(err)
-	// 	return
-	// }
+	handler := handlers.Routes(repository)
 
 	fmt.Println("Server is running on http://localhost:8080")
 
@@ -42,18 +36,4 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-}
-
-func CreateTable(db *sql.DB) (sql.Result, error) {
-	sql := `CREATE TABLE IF NOT EXISTS Actor_Movie (
-        actor_id INT NOT NULL,
-        movie_id INT NOT NULL,
-		PRIMARY KEY (actor_id, movie_id),
-		FOREIGN KEY (actor_id) REFERENCES Actor(id),
-		FOREIGN KEY (movie_id) REFERENCES Movie(id)
-    );`
-
-	// sql := `DROP TABLE countries;`
-
-	return db.Exec(sql)
 }

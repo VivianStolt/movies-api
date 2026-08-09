@@ -1,17 +1,24 @@
-package main
+package handlers
 
 import (
 	"encoding/json"
+	"movies-API/internal/models/repository"
 	"net/http"
 )
 
-func listAll(service *service) http.HandlerFunc {
+func Routes(repository *repository.Repository) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/{entity}", ListAll(repository))
+	return mux
+}
+
+func ListAll(repository *repository.Repository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		entity := r.PathValue("entity")
 		ctx := r.Context()
 		switch entity {
 		case "movie":
-			movies, err := service.posts.FindAllMovies(ctx)
+			movies, err := repository.FindAllMovies(ctx)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 			}
@@ -21,7 +28,7 @@ func listAll(service *service) http.HandlerFunc {
 
 			json.NewEncoder(w).Encode(movies)
 		case "actor":
-			actors, err := service.posts.FindAllActors(ctx)
+			actors, err := repository.FindAllActors(ctx)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 			}
@@ -31,7 +38,7 @@ func listAll(service *service) http.HandlerFunc {
 
 			json.NewEncoder(w).Encode(actors)
 		case "genre":
-			genres, err := service.posts.FindAllGenres(ctx)
+			genres, err := repository.FindAllGenres(ctx)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 			}
