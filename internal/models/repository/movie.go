@@ -2,23 +2,19 @@ package repository
 
 import (
 	"context"
-	"movies-API/internal/constants"
 	"movies-API/internal/models"
 )
 
-func (m *Repository) FindAllMovies(ctx context.Context) ([]models.Movie, error) {
-	query, err := selectAll(constants.Movie)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := m.DB.QueryContext(ctx, query)
+func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie, error) {
+	query := selectAll("Movie")
+	rows, err := repository.DB.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
 	movies := []models.Movie{}
 	for rows.Next() {
 		m := models.Movie{}
-		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration)
+		err := rows.Scan(&m.ID, &m.Name, &m.ReleaseYear, &m.Duration)
 		if err != nil {
 			return nil, err
 		}
@@ -30,4 +26,14 @@ func (m *Repository) FindAllMovies(ctx context.Context) ([]models.Movie, error) 
 		return nil, err
 	}
 	return movies, nil
+}
+
+func (repository *Repository) InsertMovie(ctx context.Context, movie models.Movie) error {
+	query := `INSERT INTO Movie (name, releaseYear, duration) VALUES (?, ?, ?);`
+
+	_, err := repository.DB.ExecContext(ctx, query, movie.Name, movie.ReleaseYear, movie.Duration)
+	if err != nil {
+		return err
+	}
+	return nil
 }

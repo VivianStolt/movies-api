@@ -1,9 +1,3 @@
 package constants
 
-type Media uint8
-
-const (
-	Movie Media = iota
-	Actor
-	Genre
-)
+const FORMAT = "2006-01-02"

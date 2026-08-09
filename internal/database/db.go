@@ -37,7 +37,7 @@ func createTables(repository *repository.Repository) error {
 func createTableMovie(repository *repository.Repository) error {
 	sql := `CREATE TABLE IF NOT EXISTS Movie (
 				id INTEGER PRIMARY KEY,
-				title TEXT NOT NULL,
+				name TEXT NOT NULL UNIQUE,
 				releaseYear INTEGER NOT NULL,
 				duration INTEGER NOT NULL
 			);`
@@ -49,7 +49,7 @@ func createTableMovie(repository *repository.Repository) error {
 func createTableActor(repository *repository.Repository) error {
 	sql := `CREATE TABLE IF NOT EXISTS Actor (
 				id INTEGER PRIMARY KEY,
-				name TEXT NOT NULL,
+				name TEXT NOT NULL UNIQUE,
 				birthDate DATE NOT NULL CHECK (birthDate LIKE '____-__-__')
 			);`
 
@@ -60,7 +60,7 @@ func createTableActor(repository *repository.Repository) error {
 func createTableGenre(repository *repository.Repository) error {
 	sql := `CREATE TABLE IF NOT EXISTS Genre (
 				id INTEGER PRIMARY KEY,
-				name TEXT NOT NULL
+				name TEXT NOT NULL UNIQUE
 			);`
 
 	_, err := repository.DB.Exec(sql)
@@ -107,7 +107,7 @@ func insertDatas(repository *repository.Repository) error {
 }
 
 func insertDataMovies(repository *repository.Repository) error {
-	sql := `INSERT INTO Movie (title, releaseYear, duration) VALUES 
+	sql := `INSERT OR IGNORE INTO Movie (name, releaseYear, duration) VALUES 
 			('Inception', 2010, 148),
 			('The Shawshank Redemption', 1994, 142),
 			('The Dark Knight', 2008, 152),
@@ -123,7 +123,7 @@ func insertDataMovies(repository *repository.Repository) error {
 }
 
 func insertDataActors(repository *repository.Repository) error {
-	sql := `INSERT INTO Actor (name, birthDate) VALUES 
+	sql := `INSERT OR IGNORE INTO Actor (name, birthDate) VALUES 
 			('Leonardo DiCaprio', '1974-11-11'),
 			('Morgan Freeman', '1937-06-01'),
 			('Christian Bale', '1974-01-30'),
@@ -139,7 +139,7 @@ func insertDataActors(repository *repository.Repository) error {
 }
 
 func insertDataGenres(repository *repository.Repository) error {
-	sql := `INSERT INTO Genre (name) VALUES 
+	sql := `INSERT OR IGNORE INTO Genre (name) VALUES 
 			('Action'),
 			('Comedy'),
 			('Drama'),

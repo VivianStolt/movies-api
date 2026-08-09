@@ -1,9 +1,8 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
-	"fmt"
-	"movies-API/internal/constants"
 )
 
 type Repository struct {
@@ -14,18 +13,17 @@ func NewRepository(db *sql.DB) *Repository {
 	return &Repository{DB: db}
 }
 
-func selectAll(media constants.Media) (string, error) {
-	queryValue := ``
-	switch media {
-	case constants.Movie:
-		queryValue = `Movie`
-	case constants.Actor:
-		queryValue = `Actor`
-	case constants.Genre:
-		queryValue = `Genre`
+func selectAll(queryValue string) string {
+	return `SELECT * FROM ` + queryValue + ` ORDER BY id DESC;`
+}
+
+func (repository *Repository) CheckIfInDB(ctx context.Context, name string, queryValue string) (bool, error) {
+	query := `SELECT COUNT(id) FROM ` + queryValue + ` WHERE name = ?;`
+
+	var count int
+	err := repository.DB.QueryRowContext(ctx, query, name).Scan(&count)
+	if err != nil {
+		return false, err
 	}
-	if queryValue == `` {
-		return ``, fmt.Errorf("Invalid query value")
-	}
-	return `SELECT * FROM ` + queryValue + ` ORDER BY id DESC`, nil
+	return count > 0, nil
 }

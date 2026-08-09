@@ -2,16 +2,12 @@ package repository
 
 import (
 	"context"
-	"movies-API/internal/constants"
 	"movies-API/internal/models"
 )
 
-func (m *Repository) FindAllGenres(ctx context.Context) ([]models.Genre, error) {
-	query, err := selectAll(constants.Genre)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := m.DB.QueryContext(ctx, query)
+func (repository *Repository) FindAllGenres(ctx context.Context) ([]models.Genre, error) {
+	query := selectAll("Genre")
+	rows, err := repository.DB.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -30,4 +26,14 @@ func (m *Repository) FindAllGenres(ctx context.Context) ([]models.Genre, error) 
 		return nil, err
 	}
 	return genres, nil
+}
+
+func (repository *Repository) InsertGenre(ctx context.Context, genre models.Genre) error {
+	query := `INSERT INTO Genre name VALUES ?;`
+
+	_, err := repository.DB.ExecContext(ctx, query, genre.Name)
+	if err != nil {
+		return err
+	}
+	return nil
 }
