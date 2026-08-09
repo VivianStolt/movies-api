@@ -2,16 +2,12 @@ package repository
 
 import (
 	"context"
-	"movies-API/internal/constants"
 	"movies-API/internal/models"
 )
 
-func (m *Repository) FindAllActors(ctx context.Context) ([]models.Actor, error) {
-	query, err := selectAll(constants.Actor)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := m.DB.QueryContext(ctx, query)
+func (repository *Repository) FindAllActors(ctx context.Context) ([]models.Actor, error) {
+	query := selectAll("Actor")
+	rows, err := repository.DB.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -30,4 +26,14 @@ func (m *Repository) FindAllActors(ctx context.Context) ([]models.Actor, error) 
 		return nil, err
 	}
 	return actors, nil
+}
+
+func (repository *Repository) InsertActor(ctx context.Context, actor models.Actor) error {
+	query := `INSERT INTO actor (name, birthDate) VALUES (?, ?);`
+
+	_, err := repository.DB.ExecContext(ctx, query, actor.Name, actor.BirthDate)
+	if err != nil {
+		return err
+	}
+	return nil
 }

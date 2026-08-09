@@ -1,23 +1,21 @@
 package models
 
-import "time"
-
 type Movie struct {
-	ID          int
-	Title       string
-	ReleaseYear int
-	Duration    int
+	ID          int    `json:"ID"`
+	Name        string `json:"Name"`
+	ReleaseYear int    `json:"ReleaseYear"`
+	Duration    int    `json:"Duration"`
 }
 
 type Actor struct {
-	ID        int
-	Name      string
-	BirthDate time.Time
+	ID        int    `json:"ID"`
+	Name      string `json:"Name"`
+	BirthDate string `json:"BirthDate"`
 }
 
 type Genre struct {
-	ID   int
-	Name string
+	ID   int    `json:"ID"`
+	Name string `json:"Name"`
 }
 type Genre_Movie struct {
 	GenreID int
