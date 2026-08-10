@@ -21,7 +21,7 @@
     - Handle business Logic
       - Check if genre can be deleted without --force 
 - HTTP handler functions
-- How Postman works and when can it be used
+- ~~How Postman works and when can it be used~~
 
 - Abstraction meant to hide the database:
   - Controller/Handler : HTTP requests, send responses (204 codes etc.)
@@ -32,9 +32,9 @@
 ## LATER / TESTING REQUIREMENTS
 
 - Sample data has at least 5 genres, 20 movies, 15 actors
-- Repositories implement CRUD operations using raw SQL queries with the database/sql package
+- ~~Repositories implement CRUD operations using raw SQL queries with the database/sql package~~
 - The actor repository has a function to find actors by name using case-insensitive SQL queries
-- Invalid bithDate (e.g. 1990-13-32)
+- Invalid birthDate (e.g. 1990-13-32)ft_loc
 - Input validator with struct field checks or https://pkg.go.dev/github.com/go-playground/validator
 - Postman Collection "Movie Database API" exists
 
@@ -49,9 +49,8 @@
   - GET /api/movies/{movieId}/actors
 - movie service has a function to get all movies in a specific genre
   - GET /api/movies?genre={genreId}
-- 
 
-## TESTING FUNCTIONALITIES STATUS CODES
+## SPECIFIC TESTING FUNCTIONALITIES, STATUS CODES AND RESPONSES
 
 - Creating an entity with invalid data (e.g. empty/missing title for a movie) results in *400* status code
 - Retrieving non-existent entity shows *404* status code (custom error variable *ErrNotFound*)
@@ -65,6 +64,38 @@
 - *POST* endpoints return *201* status code (Created) and the created entity.
 - *POST* /api/actors with invalid *birthDate* returns *400* status code (Bad Request) *and* descriptive response body. Doesn't complete the operation.
 - 
+
+## SERVICE LAYER FUNCTIONALITIES
+- Genre
+  - ~~Create new genres~~
+  - ~~Retrieve all genres~~
+  - Specific genre by ID
+  - Fetch all movies in a specific genre
+    - JOIN TABLE
+  - Modify genre name
+  - Remove genre
+- Movie
+  - ~~Add new movies with their title, releaseYear, duration, genre and actors~~
+  - ~~Retrieve all movies~~
+  - Fetch specific movie by ID
+  - Filter movies by genre or releaseYear
+    - GET /api/movies?genre={genreId}
+    - GET /api/movies?year={releaseYear}
+  - Get all actors in a specific movie
+    - GET /api/movies/{movieId}/actors
+  - Fetch all movies an actor appeared in (right place? should it be in Actor service layer?)
+    - GET /api/movies?actor={actorId}
+      - JOIN TABLE
+  - Updating movie's details: title, releaseYear, duration, genre, and actors
+  - Remove a movie
+- Actor
+  - ~~Adding new actors with name and birthDate~~
+  - ~~Retrieve all actors~~
+  - Get specific actor by ID
+  - Filter actors by Name
+    - GET /api/actors?name={name}:
+  - Modify details: name, birthDate, associated movies
+  - Remove an actor
 
 # CURRENT TABLES AND THEIR SCHEMA
 ## Genre

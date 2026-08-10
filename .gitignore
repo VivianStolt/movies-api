@@ -18,10 +18,14 @@
 # Dependency directories (remove the comment below to include it)
 sqlite/
 
+# Database
+cmd/api/movies_database.db
+
 # Go workspace file
 go.work
 go.work.sum
 
 # env file
 .env
+
 
