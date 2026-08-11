@@ -14,7 +14,11 @@ func NewRepository(db *sql.DB) *Repository {
 }
 
 func selectAll(queryValue string) string {
-	return `SELECT * FROM ` + queryValue + ` ORDER BY id DESC;`
+	return `SELECT m.*, group_concat(gm.movie_id) 
+			FROM ` + queryValue + ` m JOIN Genre_Movie gm
+			ON m.id=gm.movie_id
+			GROUP BY m.id
+			ORDER BY id DESC;`
 }
 
 func (repository *Repository) CheckIfInDB(ctx context.Context, name string, queryValue string) (bool, error) {

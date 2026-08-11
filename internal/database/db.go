@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"math/rand/v2"
 	"movies-API/internal/models/repository"
 )
 
@@ -10,6 +11,9 @@ func CreateDatabase(repository *repository.Repository) error {
 		return err
 	}
 	if err := insertDatas(repository); err != nil {
+		return err
+	}
+	if err := baseMovieGenreConnections(repository); err != nil {
 		return err
 	}
 	return nil
@@ -110,7 +114,7 @@ func insertDatas(repository *repository.Repository) error {
 }
 
 func insertDataMovies(repository *repository.Repository) error {
-	sql := `INSERT OR IGNORE INTO Movie (name, releaseYear, duration) VALUES 
+	sql := `INSERT OR IGNORE INTO Movie (title, releaseYear, duration) VALUES 
 			('Inception', 2010, 148),
 			('The Shawshank Redemption', 1994, 142),
 			('The Dark Knight', 2008, 152),
@@ -157,10 +161,24 @@ func insertDataGenres(repository *repository.Repository) error {
 	return err
 }
 
-func baseConnections(repository *repository.Repository) error {
-	ctx := context.Background()
+func baseMovieGenreConnections(repository *repository.Repository) error {
+	ctx := context.Background() // basing the database etc.
 	movies, err := repository.FindAllMovies(ctx)
 	if err != nil {
 		return err
 	}
+	genres, err := repository.FindAllGenres(ctx)
+	if err != nil {
+		return err
+	}
+	lenGenre := len(genres) - 1
+	for _, movie := range movies {
+		count := rand.IntN(4) + 1
+		for i := 0; i < count; i++ {
+			if err := repository.AddGenresToMovie(movie.ID, rand.IntN(lenGenre)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

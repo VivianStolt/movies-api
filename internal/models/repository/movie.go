@@ -2,7 +2,12 @@ package repository
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"movies-API/internal/models"
+	"strings"
+
+	"github.com/mattn/go-sqlite3"
 )
 
 func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie, error) {
@@ -14,7 +19,9 @@ func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie
 	movies := []models.Movie{}
 	for rows.Next() {
 		m := models.Movie{}
-		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration)
+		var genres string
+		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration, &genres)
+		idGenres := strings.Split(genres, ",")
 		if err != nil {
 			return nil, err
 		}
@@ -30,10 +37,35 @@ func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie
 
 func (repository *Repository) InsertMovie(ctx context.Context, movie models.Movie) error {
 	query := `INSERT INTO Movie (name, releaseYear, duration) VALUES (?, ?, ?);`
-
-	_, err := repository.DB.ExecContext(ctx, query, movie.Title, movie.ReleaseYear, movie.Duration)
+	tx, err := repository.DB.BeginTx(ctx, nil) //lowkey the same as ctx, but this makes sure that all the genres in the list are correct before starting to insert them, otherwise the movie gets created in the next coming lines and then we find out some genres are fucked up
 	if err != nil {
 		return err
 	}
+
+	defer tx.Rollback()
+
+	repMovie, err := tx.ExecContext(ctx, query, movie.Title, movie.ReleaseYear, movie.Duration)
+	if err != nil {
+		return err
+	}
+	movieID, _ := repMovie.LastInsertId()
+
+	queryMovieGenres := `INSERT INTO Genre_Movie (genre_id, movie_id) VALUES (?, ?);`
+	for _, genre := range movie.Genres {
+
+		_, err := tx.Exec(queryMovieGenres, movieID, genre.ID)
+		if err != nil {
+			var sqliteErr sqlite3.Error
+			if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintForeignKey {
+				return fmt.Errorf("Non existing (genreID=%d)", genre.ID, err)
+			}
+			return fmt.Errorf("Insert movie_genre (movie=%d, genre=%d)", movieID, genre.ID, err)
+		}
+	}
+
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("Transaction movie create commit: %w", err)
+	}
+
 	return nil
 }
