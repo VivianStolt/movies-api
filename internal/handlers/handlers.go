@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"movies-API/internal/handlers/service"
 	"movies-API/internal/models"
 	"movies-API/internal/models/repository"
 	"net/http"
@@ -74,7 +75,7 @@ func addNew(repository *repository.Repository) http.HandlerFunc {
 				return
 			}
 			defer r.Body.Close()
-			status, err := validateNewMovie(repository, ctx, newMovie)
+			status, err := service.ValidateNewMovie(repository, ctx, newMovie)
 			if err != nil {
 				http.Error(w, err.Error(), status)
 				return
@@ -94,7 +95,7 @@ func addNew(repository *repository.Repository) http.HandlerFunc {
 			}
 			defer r.Body.Close()
 
-			status, err := validateNewActor(repository, ctx, newActor)
+			status, err := service.ValidateNewActor(repository, ctx, newActor)
 			if err != nil {
 				http.Error(w, err.Error(), status)
 				return
@@ -113,7 +114,7 @@ func addNew(repository *repository.Repository) http.HandlerFunc {
 			}
 			defer r.Body.Close()
 
-			status, err := validateNewGenre(repository, ctx, newGenre)
+			status, err := service.ValidateNewGenre(repository, ctx, newGenre)
 			if err != nil {
 				http.Error(w, err.Error(), status)
 				return
