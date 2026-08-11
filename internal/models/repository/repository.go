@@ -27,3 +27,10 @@ func (repository *Repository) CheckIfInDB(ctx context.Context, name string, quer
 	}
 	return count > 0, nil
 }
+
+func (repository *Repository) AddGenresToMovie(movieID int, genreID int) error {
+	sql := `INSERT OR IGNORE INTO Genre_Movie (genre_id, movie_id) VALUES (?, ?);`
+
+	_, err := repository.DB.Exec(sql, movieID, genreID)
+	return err
+}

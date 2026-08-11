@@ -11,7 +11,7 @@ import (
 )
 
 func validateNewMovie(repository *repository.Repository, ctx context.Context, movie models.Movie) (int, error) {
-	if movie.Name == "" {
+	if movie.Title == "" {
 		return http.StatusBadRequest, fmt.Errorf("Movie name cannot be empty")
 	}
 	if movie.ReleaseYear <= 1800 && movie.ReleaseYear > time.Now().Year() {
@@ -20,7 +20,7 @@ func validateNewMovie(repository *repository.Repository, ctx context.Context, mo
 	if movie.Duration <= 0 {
 		return http.StatusBadRequest, fmt.Errorf("Duration is required and must be valid")
 	}
-	found, err := repository.CheckIfInDB(ctx, movie.Name, "Movie")
+	found, err := repository.CheckIfInDB(ctx, movie.Title, "Movie")
 	if err != nil {
 		return http.StatusBadRequest, err
 	}

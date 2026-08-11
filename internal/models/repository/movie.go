@@ -14,7 +14,7 @@ func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie
 	movies := []models.Movie{}
 	for rows.Next() {
 		m := models.Movie{}
-		err := rows.Scan(&m.ID, &m.Name, &m.ReleaseYear, &m.Duration)
+		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration)
 		if err != nil {
 			return nil, err
 		}
@@ -31,7 +31,7 @@ func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie
 func (repository *Repository) InsertMovie(ctx context.Context, movie models.Movie) error {
 	query := `INSERT INTO Movie (name, releaseYear, duration) VALUES (?, ?, ?);`
 
-	_, err := repository.DB.ExecContext(ctx, query, movie.Name, movie.ReleaseYear, movie.Duration)
+	_, err := repository.DB.ExecContext(ctx, query, movie.Title, movie.ReleaseYear, movie.Duration)
 	if err != nil {
 		return err
 	}

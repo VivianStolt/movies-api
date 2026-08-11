@@ -1,6 +1,7 @@
 package database
 
 import (
+	"context"
 	"movies-API/internal/models/repository"
 )
 
@@ -37,9 +38,10 @@ func createTables(repository *repository.Repository) error {
 func createTableMovie(repository *repository.Repository) error {
 	sql := `CREATE TABLE IF NOT EXISTS Movie (
 				id INTEGER PRIMARY KEY,
-				name TEXT NOT NULL UNIQUE,
+				title TEXT NOT NULL,
 				releaseYear INTEGER NOT NULL,
-				duration INTEGER NOT NULL
+				duration INTEGER NOT NULL,
+				UNIQUE(title, releaseYear)
 			);`
 
 	_, err := repository.DB.Exec(sql)
@@ -50,7 +52,8 @@ func createTableActor(repository *repository.Repository) error {
 	sql := `CREATE TABLE IF NOT EXISTS Actor (
 				id INTEGER PRIMARY KEY,
 				name TEXT NOT NULL UNIQUE,
-				birthDate DATE NOT NULL CHECK (birthDate LIKE '____-__-__')
+				birthDate DATE NOT NULL CHECK (birthDate LIKE '____-__-__'),
+				UNIQUE(name, birthDate)
 			);`
 
 	_, err := repository.DB.Exec(sql)
@@ -152,4 +155,12 @@ func insertDataGenres(repository *repository.Repository) error {
 			('Fantasy');`
 	_, err := repository.DB.Exec(sql)
 	return err
+}
+
+func baseConnections(repository *repository.Repository) error {
+	ctx := context.Background()
+	movies, err := repository.FindAllMovies(ctx)
+	if err != nil {
+		return err
+	}
 }
