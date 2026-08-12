@@ -5,7 +5,29 @@ import (
 	"movies-API/internal/models"
 )
 
-func (repository *Repository) FindAllGenres(ctx context.Context) ([]models.Genre, error) {
+type GenreRepository struct {
+	db *sql.DB
+}
+
+type GenreRepository interface {
+	FindByID(ctx context.Context, id string) (*[]models.Genre, error)
+}
+
+func (repository *GenreRepository) FindByID(ctx context.Context, id string) (*[]models.Genre, error) {
+	query := `SELECT * FROM Genre WHERE id=` + id
+	var modelGenre models.Genre
+	genre, err := repository.DB.QueryContext(ctx, query).Scan(&modelGenre.ID, &modelGenre.Name)
+	if err != nil {
+		return nil, err
+	}
+	err = rows.Err()
+	if err != nil {
+		return nil, err
+	}
+	return genre, nil
+}
+
+func (repository *GenreRepository) FindAllGenres(ctx context.Context) ([]models.Genre, error) {
 	query := selectAll("Genre")
 	rows, err := repository.DB.QueryContext(ctx, query)
 	if err != nil {
@@ -28,7 +50,7 @@ func (repository *Repository) FindAllGenres(ctx context.Context) ([]models.Genre
 	return genres, nil
 }
 
-func (repository *Repository) InsertGenre(ctx context.Context, genre models.Genre) error {
+func (repository *GenreRepository) InsertGenre(ctx context.Context, genre models.Genre) error {
 	query := `INSERT INTO Genre name VALUES ?;`
 
 	_, err := repository.DB.ExecContext(ctx, query, genre.Name)

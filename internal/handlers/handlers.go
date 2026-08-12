@@ -6,13 +6,27 @@ import (
 	"movies-API/internal/models"
 	"movies-API/internal/models/repository"
 	"net/http"
+	"strconv"
 )
 
 func Routes(repository *repository.Repository) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/{entity}", listAll(repository))
 	mux.HandleFunc("POST /api/{entity}", addNew(repository))
+	mux.HandleFunc("GET /api/genre/{id}", findGenreByID(repository))
 	return mux
+}
+
+func findGenreByID(repository *repository.Repository) http.HandleFunc {
+	return func(w http.WriteHeader, r http.Request) {
+		id := r.PathValue("id")
+		ctx := r.Context()
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return 
+		}
+		genre, err := repository.FindByID(ctx, id)
+
 }
 
 // Lists all values for the requested entity type from the database.
