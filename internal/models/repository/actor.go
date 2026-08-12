@@ -5,6 +5,14 @@ import (
 	"movies-API/internal/models"
 )
 
+type ActorRepository struct {
+	db *sql.DB
+}
+
+type ActorRepository interface {
+	
+}
+
 func (repository *Repository) FindAllActors(ctx context.Context) ([]models.Actor, error) {
 	query := selectAll("Actor")
 	rows, err := repository.DB.QueryContext(ctx, query)

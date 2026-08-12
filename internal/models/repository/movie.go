@@ -5,13 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"movies-API/internal/models"
-	"strings"
+	"movies-API/internal/constants"
+	// "strings"
 
 	"github.com/mattn/go-sqlite3"
 )
 
 func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie, error) {
-	query := selectAll("Movie")
+	query := constants.MOVIEDATA
 	rows, err := repository.DB.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
@@ -21,9 +22,14 @@ func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie
 		m := models.Movie{}
 		var genres string
 		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration, &genres)
-		idGenres := strings.Split(genres, ",")
 		if err != nil {
 			return nil, err
+		}
+		var modelGenres []models.Genre{}
+		genresID := strings.Split(genres, ",")
+		for genreID := range genresID {
+			genre := repository.FindByID()
+			modelGenres = append(modelGenres, )
 		}
 		movies = append(movies, m)
 	}
