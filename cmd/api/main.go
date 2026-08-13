@@ -6,6 +6,7 @@ import (
 	"log"
 	"movies-API/internal/database"
 	"movies-API/internal/handlers"
+	"movies-API/internal/handlers/service"
 	"movies-API/internal/models/repository"
 	"net/http"
 
@@ -22,13 +23,18 @@ func main() {
 
 	defer db.Close()
 
-	repository := repository.NewRepository(db)
-	if err := database.CreateDatabase(repository); err != nil {
+	if err := database.CreateDatabase(db); err != nil {
 		fmt.Println(err)
 		return
 	}
 
-	handler := handlers.Routes(repository)
+	movieRepository := repository.NewMovieRepository(db)
+	actorRepository := repository.NewActorRepository(db)
+	genreRepository := repository.NewGenreRepository(db)
+
+	service := service.NewService(movieRepository, actorRepository, genreRepository)
+
+	handler := handlers.Routes(service)
 
 	fmt.Println("Server is running on http://localhost:8080")
 
