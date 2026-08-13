@@ -23,19 +23,18 @@ func main() {
 
 	defer db.Close()
 
+	if err := database.CreateDatabase(db); err != nil {
+		fmt.Println(err)
+		return
+	}
+
 	movieRepository := repository.NewMovieRepository(db)
 	actorRepository := repository.NewActorRepository(db)
 	genreRepository := repository.NewGenreRepository(db)
 
 	service := service.NewService(movieRepository, actorRepository, genreRepository)
 
-	repository := repository.NewMovieRepository(db)
-	if err := database.CreateDatabase(repository); err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	handler := handlers.Routes(repository)
+	handler := handlers.Routes(service)
 
 	fmt.Println("Server is running on http://localhost:8080")
 
