@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"movies-API/internal/constants"
 	"movies-API/internal/models"
+	"time"
 )
 
 type ActorRepository struct {
@@ -23,10 +24,8 @@ func NewActorRepository(db *sql.DB) *ActorRepository {
 }
 
 func (repository *ActorRepository) Exists(ctx context.Context, name string, queryValue string) (bool, error) {
-	query := constants.CheckActorExistsSQL
-
 	var count int
-	err := repository.DB.QueryRowContext(ctx, query, name).Scan(&count)
+	err := repository.DB.QueryRowContext(ctx, constants.CheckActorExistsSQL, name).Scan(&count)
 	if err != nil {
 		return false, err
 	}
@@ -34,8 +33,7 @@ func (repository *ActorRepository) Exists(ctx context.Context, name string, quer
 }
 
 func (repository *ActorRepository) FindAll(ctx context.Context) ([]models.Actor, error) {
-	query := constants.AllActors
-	rows, err := repository.DB.QueryContext(ctx, query)
+	rows, err := repository.DB.QueryContext(ctx, constants.AllActors)
 	if err != nil {
 		return nil, err
 	}
@@ -46,6 +44,12 @@ func (repository *ActorRepository) FindAll(ctx context.Context) ([]models.Actor,
 		if err != nil {
 			return nil, err
 		}
+
+		parsedBD, err := time.Parse(time.RFC3339, m.BirthDate)
+		if err != nil {
+			return nil, err
+		}
+		m.BirthDate = parsedBD.Format(constants.FORMAT)
 		actors = append(actors, m)
 	}
 
@@ -57,9 +61,7 @@ func (repository *ActorRepository) FindAll(ctx context.Context) ([]models.Actor,
 }
 
 func (repository *ActorRepository) Create(ctx context.Context, actor models.Actor) error {
-	query := `INSERT INTO actor (name, birthDate) VALUES (?, ?);`
-
-	_, err := repository.DB.ExecContext(ctx, query, actor.Name, actor.BirthDate)
+	_, err := repository.DB.ExecContext(ctx, constants.CreateActor, actor.Name, actor.BirthDate)
 	if err != nil {
 		return err
 	}
