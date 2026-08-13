@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"movies-API/internal/models"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -13,11 +15,14 @@ func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie
 	if movie.Title == "" {
 		return http.StatusBadRequest, fmt.Errorf("Movie name cannot be empty")
 	}
-	if movie.ReleaseYear <= 1800 && movie.ReleaseYear > time.Now().Year() {
+	if movie.ReleaseYear <= 1800 || movie.ReleaseYear > time.Now().Year() {
 		return http.StatusBadRequest, fmt.Errorf("Release year is required and must be valid")
 	}
 	if movie.Duration <= 0 {
 		return http.StatusBadRequest, fmt.Errorf("Duration is required and must be valid")
+	}
+	if len(movie.Genres) <= 0 {
+		return http.StatusBadRequest, fmt.Errorf("Please add genres for the movie.")
 	}
 	found, err := service.Movies.Exists(ctx, movie.Title, "Movie")
 	if err != nil {
@@ -39,6 +44,43 @@ func (service *Service) FindAllMovies() http.HandlerFunc {
 			return
 		}
 
+		allGenres, err := service.Genres.FindAll(ctx)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		genreMap := make(map[int]models.Genre)
+		for _, g := range allGenres {
+			genreMap[g.ID] = g
+		}
+
+		for i := range movies {
+
+			if movies[i].GenreIDs == "" {
+				continue
+			}
+
+			genreIDsString := strings.Split(movies[i].GenreIDs, ",")
+			var movieGenres []models.Genre
+
+			for _, idString := range genreIDsString {
+				if idString == "" {
+					continue
+				}
+
+				genreID, err := strconv.Atoi(idString)
+				if err != nil {
+					http.Error(w, err.Error(), http.StatusBadRequest)
+					return
+				}
+				if genre, found := genreMap[genreID]; found {
+					movieGenres = append(movieGenres, genre)
+				}
+			}
+			movies[i].Genres = movieGenres
+		}
+
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 
@@ -56,6 +98,7 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 			return
 		}
 		defer r.Body.Close()
+
 		status, err := service.ValidateNewMovie(ctx, newMovie)
 		if err != nil {
 			http.Error(w, err.Error(), status)
