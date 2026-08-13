@@ -2,14 +2,14 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"movies-API/internal/models"
-	"movies-API/internal/models/repository"
 	"net/http"
 	"time"
 )
 
-func ValidateNewMovie(repository *repository.Repository, ctx context.Context, movie models.Movie) (int, error) {
+func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie) (int, error) {
 	if movie.Title == "" {
 		return http.StatusBadRequest, fmt.Errorf("Movie name cannot be empty")
 	}
@@ -19,7 +19,7 @@ func ValidateNewMovie(repository *repository.Repository, ctx context.Context, mo
 	if movie.Duration <= 0 {
 		return http.StatusBadRequest, fmt.Errorf("Duration is required and must be valid")
 	}
-	found, err := repository.CheckIfInDB(ctx, movie.Title, "Movie")
+	found, err := service.Movies.Exists(ctx, movie.Title, "Movie")
 	if err != nil {
 		return http.StatusBadRequest, err
 	}
@@ -28,4 +28,45 @@ func ValidateNewMovie(repository *repository.Repository, ctx context.Context, mo
 	}
 
 	return 0, nil
+}
+
+func (service *Service) FindAllMovies() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		movies, err := service.Movies.FindAll(ctx)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		json.NewEncoder(w).Encode(movies)
+	}
+}
+
+// Adds a new entity value to the database.
+func (service *Service) CreateMovie() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		var newMovie models.Movie
+		if err := json.NewDecoder(r.Body).Decode(&newMovie); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		defer r.Body.Close()
+		status, err := service.ValidateNewMovie(ctx, newMovie)
+		if err != nil {
+			http.Error(w, err.Error(), status)
+			return
+		}
+
+		if err := service.Movies.Create(ctx, newMovie); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusCreated)
+	}
 }
