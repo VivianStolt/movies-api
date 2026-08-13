@@ -2,34 +2,55 @@ package repository
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
-	"movies-API/internal/models"
 	"movies-API/internal/constants"
+	"movies-API/internal/models"
+
 	// "strings"
 
 	"github.com/mattn/go-sqlite3"
 )
 
-func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie, error) {
-	query := constants.MOVIEDATA
+type MovieRepository struct {
+	DB *sql.DB
+}
+
+type IMovieRepository interface {
+	FindByID(ctx context.Context, id string) (*[]models.Movie, error)
+	FindAll(ctx context.Context) ([]*models.Movie, error)
+	Create(ctx context.Context, movie models.Movie) error
+	Exists(ctx context.Context, name string, queryValue string) (bool, error)
+}
+
+func NewMovieRepository(db *sql.DB) *MovieRepository {
+	return &MovieRepository{DB: db}
+}
+
+func (repository *MovieRepository) Exists(ctx context.Context, name string, queryValue string) (bool, error) {
+	query := constants.CheckMovieExistsSQL
+
+	var count int
+	err := repository.DB.QueryRowContext(ctx, query, name).Scan(&count)
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (repository *MovieRepository) FindAll(ctx context.Context) ([]*models.Movie, error) {
+	query := constants.AllMovies
 	rows, err := repository.DB.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	movies := []models.Movie{}
+	movies := []*models.Movie{}
 	for rows.Next() {
-		m := models.Movie{}
-		var genres string
-		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration, &genres)
+		m := &models.Movie{}
+		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration, &m.GenreIDs)
 		if err != nil {
 			return nil, err
-		}
-		var modelGenres []models.Genre{}
-		genresID := strings.Split(genres, ",")
-		for genreID := range genresID {
-			genre := repository.FindByID()
-			modelGenres = append(modelGenres, )
 		}
 		movies = append(movies, m)
 	}
@@ -41,7 +62,7 @@ func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie
 	return movies, nil
 }
 
-func (repository *Repository) InsertMovie(ctx context.Context, movie models.Movie) error {
+func (repository *MovieRepository) Create(ctx context.Context, movie models.Movie) error {
 	query := `INSERT INTO Movie (name, releaseYear, duration) VALUES (?, ?, ?);`
 	tx, err := repository.DB.BeginTx(ctx, nil) //lowkey the same as ctx, but this makes sure that all the genres in the list are correct before starting to insert them, otherwise the movie gets created in the next coming lines and then we find out some genres are fucked up
 	if err != nil {

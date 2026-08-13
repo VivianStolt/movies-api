@@ -6,6 +6,7 @@ import (
 	"log"
 	"movies-API/internal/database"
 	"movies-API/internal/handlers"
+	"movies-API/internal/handlers/service"
 	"movies-API/internal/models/repository"
 	"net/http"
 
@@ -22,7 +23,13 @@ func main() {
 
 	defer db.Close()
 
-	repository := repository.NewRepository(db)
+	movieRepository := repository.NewMovieRepository(db)
+	actorRepository := repository.NewActorRepository(db)
+	genreRepository := repository.NewGenreRepository(db)
+
+	service := service.NewService(movieRepository, actorRepository, genreRepository)
+
+	repository := repository.NewMovieRepository(db)
 	if err := database.CreateDatabase(repository); err != nil {
 		fmt.Println(err)
 		return
