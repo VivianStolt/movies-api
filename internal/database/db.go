@@ -160,6 +160,15 @@ func insertDataGenres(db *sql.DB) error {
 }
 
 func insertMovieGenreConnections(db *sql.DB) error {
+	var count int
+	err := db.QueryRow("SELECT COUNT(*) FROM Genre_Movie").Scan(&count)
+	if err != nil {
+		return err
+	}
+
+	if count > 0 {
+		return nil
+	}
 	sql := `INSERT OR IGNORE INTO Genre_Movie (movie_id, genre_id)
 			SELECT m.id, g.id
 			FROM Movie m
@@ -172,6 +181,6 @@ func insertMovieGenreConnections(db *sql.DB) error {
 				) sub
 				WHERE sub.rn <= ((ABS(RANDOM() + m.id) % 3) + 1)
 			);`
-	_, err := db.Exec(sql)
+	_, err = db.Exec(sql)
 	return err
 }

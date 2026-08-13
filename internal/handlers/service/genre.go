@@ -4,32 +4,23 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"movies-API/internal/constants"
 	"movies-API/internal/models"
 	"net/http"
-	"time"
 )
 
-func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor) (int, error) {
-	if actor.Name == "" {
-		return http.StatusBadRequest, fmt.Errorf("Actor name cannot be empty")
+func (service *Service) ValidateNewGenre(ctx context.Context, genre models.Genre) (int, error) {
+	if genre.Name == "" {
+		return http.StatusBadRequest, fmt.Errorf("Genre name cannot be empty")
 	}
 
-	date, err := time.Parse(constants.FORMAT, actor.BirthDate)
-	if err != nil {
-		return http.StatusBadRequest, fmt.Errorf("Invalid date format, use YYYY-MM-DD")
-	}
-	if time.Now().Compare(date) < 0 {
-		return http.StatusBadRequest, fmt.Errorf("Date can't be in the future.")
-	}
-
-	found, err := service.Actors.Exists(ctx, actor.Name, "Actor") // <-- checkaa huomenna
+	found, err := service.Genres.Exists(ctx, genre.Name)
 	if err != nil {
 		return http.StatusBadRequest, err
 	}
 	if found {
-		return http.StatusConflict, fmt.Errorf("Actor already in the database.")
+		return http.StatusConflict, fmt.Errorf("Genre already in the database.")
 	}
+
 	return 0, nil
 }
 

@@ -3,14 +3,11 @@ package repository
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"movies-API/internal/constants"
 	"movies-API/internal/models"
-
+	"strings"
 	// "strings"
-
-	"github.com/mattn/go-sqlite3"
 )
 
 type MovieRepository struct {
@@ -29,10 +26,8 @@ func NewMovieRepository(db *sql.DB) *MovieRepository {
 }
 
 func (repository *MovieRepository) Exists(ctx context.Context, name string, queryValue string) (bool, error) {
-	query := constants.CheckMovieExistsSQL
-
 	var count int
-	err := repository.DB.QueryRowContext(ctx, query, name).Scan(&count)
+	err := repository.DB.QueryRowContext(ctx, constants.CheckMovieExistsSQL, name).Scan(&count)
 	if err != nil {
 		return false, err
 	}
@@ -40,11 +35,12 @@ func (repository *MovieRepository) Exists(ctx context.Context, name string, quer
 }
 
 func (repository *MovieRepository) FindAll(ctx context.Context) ([]*models.Movie, error) {
-	query := constants.AllMovies
-	rows, err := repository.DB.QueryContext(ctx, query)
+	rows, err := repository.DB.QueryContext(ctx, constants.AllMovies)
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
+
 	movies := []*models.Movie{}
 	for rows.Next() {
 		m := &models.Movie{}
@@ -63,7 +59,6 @@ func (repository *MovieRepository) FindAll(ctx context.Context) ([]*models.Movie
 }
 
 func (repository *MovieRepository) Create(ctx context.Context, movie models.Movie) error {
-	query := `INSERT INTO Movie (name, releaseYear, duration) VALUES (?, ?, ?);`
 	tx, err := repository.DB.BeginTx(ctx, nil) //lowkey the same as ctx, but this makes sure that all the genres in the list are correct before starting to insert them, otherwise the movie gets created in the next coming lines and then we find out some genres are fucked up
 	if err != nil {
 		return err
@@ -71,28 +66,29 @@ func (repository *MovieRepository) Create(ctx context.Context, movie models.Movi
 
 	defer tx.Rollback()
 
-	repMovie, err := tx.ExecContext(ctx, query, movie.Title, movie.ReleaseYear, movie.Duration)
+	repMovie, err := tx.ExecContext(ctx, constants.CreateMovie, movie.Title, movie.ReleaseYear, movie.Duration)
 	if err != nil {
 		return err
 	}
 	movieID, _ := repMovie.LastInsertId()
 
-	queryMovieGenres := `INSERT INTO Genre_Movie (genre_id, movie_id) VALUES (?, ?);`
-	for _, genre := range movie.Genres {
+	if len(movie.Genres) > 0 {
+		valueStrings := make([]string, 0, len(movie.Genres))
+		valueArgs := make([]any, 0, len(movie.Genres)*2)
 
-		_, err := tx.Exec(queryMovieGenres, movieID, genre.ID)
+		for _, genre := range movie.Genres {
+			valueStrings = append(valueStrings, "(?, ?)")
+			valueArgs = append(valueArgs, movieID, genre.ID)
+		}
+
+		query := fmt.Sprintf("INSERT INTO Genre_Movie (movie_id, genre_id) VALUES %s",
+			strings.Join(valueStrings, ","))
+
+		_, err = tx.ExecContext(ctx, query, valueArgs...)
 		if err != nil {
-			var sqliteErr sqlite3.Error
-			if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintForeignKey {
-				return fmt.Errorf("Non existing (genreID=%d)", genre.ID, err)
-			}
-			return fmt.Errorf("Insert movie_genre (movie=%d, genre=%d)", movieID, genre.ID, err)
+			return fmt.Errorf("Insert movie_genre batch: %w", err)
 		}
 	}
 
-	if err = tx.Commit(); err != nil {
-		return fmt.Errorf("Transaction movie create commit: %w", err)
-	}
-
-	return nil
+	return tx.Commit()
 }
