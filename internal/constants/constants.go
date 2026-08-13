@@ -10,16 +10,28 @@ const AllMovies = `SELECT m.*, group_concat(gm.genre_id)
 			GROUP BY m.id
 			ORDER BY id DESC;`
 
-const CheckMovieExistsSQL = "SELECT COUNT(id) FROM Movie WHERE name = ?;"
+const CheckMovieExistsSQL = `SELECT COUNT(id) FROM Movie WHERE title = ?;`
+
+const CreateMovie = `INSERT INTO Movie (title, releaseYear, duration) VALUES (?, ?, ?);`
 
 // -- Actor --
 
 const AllActors = `SELECT * FROM Actor ORDER BY id DESC;`
 
-const CheckActorExistsSQL = "SELECT COUNT(id) FROM Actor WHERE name = ?;"
+const CheckActorExistsSQL = `SELECT COUNT(id) FROM Actor WHERE name = ?;`
+
+const CreateActor = `INSERT INTO Actor (name, birthDate) VALUES (?, ?);`
 
 // -- Genre --
 
 const AllGenres = `SELECT * FROM Genre ORDER BY id DESC;`
 
-const CheckGenreExistsSQL = "SELECT COUNT(id) FROM Genre WHERE name = ?;"
+const CheckGenreExistsSQL = `SELECT COUNT(id) FROM Genre WHERE name = ?;`
+
+const CreateGenre = `INSERT INTO Genre (name) VALUES (?);`
+
+const FindGenreByID = `SELECT * FROM Genre WHERE id=?;`
+
+// -- Genre_Movie --
+
+const CreateGenreMovieCon = `INSERT INTO Genre_Movie (genre_id, movie_id) VALUES (?, ?);`
