@@ -59,7 +59,7 @@ func (repository *MovieRepository) FindAll(ctx context.Context) ([]*models.Movie
 }
 
 func (repository *MovieRepository) Create(ctx context.Context, movie models.Movie) error {
-	tx, err := repository.DB.BeginTx(ctx, nil) //lowkey the same as ctx, but this makes sure that all the genres in the list are correct before starting to insert them, otherwise the movie gets created in the next coming lines and then we find out some genres are fucked up
+	tx, err := repository.DB.BeginTx(ctx, nil) 
 	if err != nil {
 		return err
 	}
