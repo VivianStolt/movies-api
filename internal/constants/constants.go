@@ -10,7 +10,7 @@ const AllMovies = `SELECT m.*, group_concat(gm.genre_id)
 			GROUP BY m.id
 			ORDER BY id DESC;`
 
-const CheckMovieExistsSQL = "SELECT COUNT(id) FROM Movie WHERE name = ?;"
+const CheckMovieExistsSQL = "SELECT COUNT(id) FROM Movie WHERE Title = ?;"
 
 // -- Actor --
 
