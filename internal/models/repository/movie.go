@@ -16,7 +16,7 @@ type MovieRepository struct {
 
 type IMovieRepository interface {
 	FindByID(ctx context.Context, id string) (*[]models.Movie, error)
-	FindAll(ctx context.Context) ([]*models.Movie, error)
+	FindAll(ctx context.Context) ([]models.Movie, error)
 	Create(ctx context.Context, movie models.Movie) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 }
@@ -91,4 +91,21 @@ func (repository *MovieRepository) Create(ctx context.Context, movie models.Movi
 	}
 
 	return tx.Commit()
+}
+
+func (repository *MovieRepository) FindByID(ctx context.Context, id string) (models.Movie, error) {
+	query := `SELECT * FROM Movie WHERE id=` + id
+	var modelMovie models.Movie
+	row, err := repository.DB.QueryContext(ctx, query)
+	if err != nil {
+		return models.Movie{}, err
+	}
+	if err := row.Scan(&modelMovie.ID, &modelMovie.Title); err != nil {
+		return models.Movie{}, err
+	}
+	err = row.Err()
+	if err != nil {
+		return models.Movie{}, err
+	}
+	return modelMovie, nil
 }
