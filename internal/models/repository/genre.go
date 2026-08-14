@@ -2,15 +2,51 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"movies-API/internal/constants"
 	"movies-API/internal/models"
 )
 
-func (repository *Repository) FindAllGenres(ctx context.Context) ([]models.Genre, error) {
-	query := selectAll("Genre")
-	rows, err := repository.DB.QueryContext(ctx, query)
+type GenreRepository struct {
+	DB *sql.DB
+}
+
+type IGenreRepository interface {
+	FindByID(ctx context.Context, id string) (models.Genre, error)
+	FindAll(ctx context.Context) ([]models.Genre, error)
+	Create(ctx context.Context, genre models.Genre) error
+	Exists(ctx context.Context, name string, queryValue string) (bool, error)
+}
+
+func NewGenreRepository(db *sql.DB) *GenreRepository {
+	return &GenreRepository{DB: db}
+}
+
+func (repository *GenreRepository) Exists(ctx context.Context, name string) (bool, error) {
+	var count int
+	err := repository.DB.QueryRowContext(ctx, constants.CheckGenreExistsSQL, name).Scan(&count)
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (repository *GenreRepository) FindByID(ctx context.Context, id string) (models.Genre, error) {
+	var modelGenre models.Genre
+	err := repository.DB.QueryRowContext(ctx, constants.FindGenreByID, id).Scan(&modelGenre.ID, &modelGenre.Name)
+	if err != nil {
+		return models.Genre{}, err
+	}
+	return modelGenre, nil
+}
+
+func (repository *GenreRepository) FindAll(ctx context.Context) ([]models.Genre, error) {
+	rows, err := repository.DB.QueryContext(ctx, constants.AllGenres)
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
+
 	genres := []models.Genre{}
 	for rows.Next() {
 		m := models.Genre{}
@@ -28,10 +64,8 @@ func (repository *Repository) FindAllGenres(ctx context.Context) ([]models.Genre
 	return genres, nil
 }
 
-func (repository *Repository) InsertGenre(ctx context.Context, genre models.Genre) error {
-	query := `INSERT INTO Genre name VALUES ?;`
-
-	_, err := repository.DB.ExecContext(ctx, query, genre.Name)
+func (repository *GenreRepository) Create(ctx context.Context, genre models.Genre) error {
+	_, err := repository.DB.ExecContext(ctx, constants.CreateGenre, genre.Name)
 	if err != nil {
 		return err
 	}
