@@ -23,7 +23,7 @@ func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor
 		return http.StatusBadRequest, fmt.Errorf("Date can't be in the future.")
 	}
 
-	found, err := service.Actors.Exists(ctx, actor.Name, "Actor") // <-- checkaa huomenna
+	found, err := service.Actors.Exists(ctx, actor.Name, "Actor") 
 	if err != nil {
 		return http.StatusBadRequest, err
 	}
