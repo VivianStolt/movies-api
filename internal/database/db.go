@@ -14,6 +14,9 @@ func CreateDatabase(db *sql.DB) error {
 	if err := insertMovieGenreConnections(db); err != nil {
 		return err
 	}
+	if err := insertActorMovieRelationships(db); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -182,5 +185,22 @@ func insertMovieGenreConnections(db *sql.DB) error {
 				WHERE sub.rn <= ((ABS(RANDOM() + m.id) % 3) + 1)
 			);`
 	_, err = db.Exec(sql)
+	return err
+}
+
+func insertActorMovieRelationships(db *sql.DB) error {
+	sql := `INSERT OR IGNORE INTO Actor_Movie (actor_id, movie_id) VALUES 
+			(1, 1),
+			(2, 2),
+			(3, 3),
+			(4, 5),
+			(5, 6),
+			(6, 7),
+			(7, 8),
+			(8, 9),
+			(9, 10),
+			(10, 3),
+			(10, 4);`
+	_, err := db.Exec(sql)
 	return err
 }

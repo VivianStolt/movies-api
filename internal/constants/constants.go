@@ -10,9 +10,13 @@ const AllMovies = `SELECT m.*, group_concat(gm.genre_id)
 			GROUP BY m.id
 			ORDER BY id DESC;`
 
+<<<<<<< HEAD
 const CheckMovieExistsSQL = `SELECT COUNT(id) FROM Movie WHERE title = ?;`
 
 const CreateMovie = `INSERT INTO Movie (title, releaseYear, duration) VALUES (?, ?, ?);`
+=======
+const CheckMovieExistsSQL = "SELECT COUNT(id) FROM Movie WHERE Title = ?;"
+>>>>>>> feature/MovieActorConnections
 
 // -- Actor --
 
