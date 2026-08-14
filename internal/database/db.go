@@ -80,8 +80,8 @@ func createTableGenreMovie(db *sql.DB) error {
 				genre_id INT NOT NULL,
 				movie_id INT NOT NULL,
 						PRIMARY KEY (genre_id, movie_id),
-						FOREIGN KEY (genre_id) REFERENCES Genre(id),
-						FOREIGN KEY (movie_id) REFERENCES Movie(id)
+						FOREIGN KEY (genre_id) REFERENCES Genre(id) ON DELETE CASCADE,
+						FOREIGN KEY (movie_id) REFERENCES Movie(id) ON DELETE CASCADE
 			);`
 
 	_, err := db.Exec(sql)
