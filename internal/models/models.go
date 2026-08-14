@@ -1,10 +1,13 @@
 package models
 
 type Movie struct {
-	ID          int    `json:"ID"`
-	Name        string `json:"Name"`
-	ReleaseYear int    `json:"ReleaseYear"`
-	Duration    int    `json:"Duration"`
+	ID          int     `json:"ID"`
+	Title       string  `json:"Title"`
+	ReleaseYear int     `json:"ReleaseYear"`
+	Duration    int     `json:"Duration"`
+	Actors      []Actor `json:"Actors"`
+	Genres      []Genre `json:"Genres"`
+	GenreIDs    string  `json:"-"`
 }
 
 type Actor struct {
@@ -16,13 +19,4 @@ type Actor struct {
 type Genre struct {
 	ID   int    `json:"ID"`
 	Name string `json:"Name"`
-}
-type Genre_Movie struct {
-	GenreID int
-	MovieID int
-}
-
-type Actor_Movie struct {
-	ActorID int
-	MovieID int
 }

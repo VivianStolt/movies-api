@@ -1,73 +1,81 @@
 package database
 
 import (
-	"movies-API/internal/models/repository"
+	"database/sql"
 )
 
-func CreateDatabase(repository *repository.Repository) error {
-	if err := createTables(repository); err != nil {
+func CreateDatabase(db *sql.DB) error {
+	if err := createTables(db); err != nil {
 		return err
 	}
-	if err := insertDatas(repository); err != nil {
+	if err := insertDatas(db); err != nil {
+		return err
+	}
+	if err := insertMovieGenreConnections(db); err != nil {
+		return err
+	}
+	if err := insertActorMovieRelationships(db); err != nil {
 		return err
 	}
 	return nil
 }
 
-func createTables(repository *repository.Repository) error {
-	if err := createTableMovie(repository); err != nil {
+func createTables(db *sql.DB) error {
+	if err := createTableMovie(db); err != nil {
 		return err
 	}
-	if err := createTableActor(repository); err != nil {
+	if err := createTableActor(db); err != nil {
 		return err
 	}
-	if err := createTableGenre(repository); err != nil {
+	if err := createTableGenre(db); err != nil {
 		return err
 	}
-	if err := createTableGenreMovie(repository); err != nil {
+	if err := createTableGenreMovie(db); err != nil {
 		return err
 	}
-	if err := createTableActorMovie(repository); err != nil {
+	if err := createTableActorMovie(db); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func createTableMovie(repository *repository.Repository) error {
+func createTableMovie(db *sql.DB) error {
 	sql := `CREATE TABLE IF NOT EXISTS Movie (
 				id INTEGER PRIMARY KEY,
-				name TEXT NOT NULL UNIQUE,
+				title TEXT NOT NULL,
 				releaseYear INTEGER NOT NULL,
-				duration INTEGER NOT NULL
+				duration INTEGER NOT NULL,
+				UNIQUE(title, releaseYear)
 			);`
 
-	_, err := repository.DB.Exec(sql)
+	_, err := db.Exec(sql)
 	return err
 }
 
-func createTableActor(repository *repository.Repository) error {
+func createTableActor(db *sql.DB) error {
 	sql := `CREATE TABLE IF NOT EXISTS Actor (
 				id INTEGER PRIMARY KEY,
 				name TEXT NOT NULL UNIQUE,
-				birthDate DATE NOT NULL CHECK (birthDate LIKE '____-__-__')
+				birthDate DATE NOT NULL CHECK (birthDate LIKE '____-__-__'),
+				UNIQUE(name, birthDate)
 			);`
 
-	_, err := repository.DB.Exec(sql)
+	_, err := db.Exec(sql)
 	return err
 }
 
-func createTableGenre(repository *repository.Repository) error {
+func createTableGenre(db *sql.DB) error {
 	sql := `CREATE TABLE IF NOT EXISTS Genre (
 				id INTEGER PRIMARY KEY,
 				name TEXT NOT NULL UNIQUE
 			);`
 
-	_, err := repository.DB.Exec(sql)
+	_, err := db.Exec(sql)
 	return err
 }
 
-func createTableGenreMovie(repository *repository.Repository) error {
+func createTableGenreMovie(db *sql.DB) error {
 	sql := `CREATE TABLE IF NOT EXISTS Genre_Movie (
 				genre_id INT NOT NULL,
 				movie_id INT NOT NULL,
@@ -76,11 +84,11 @@ func createTableGenreMovie(repository *repository.Repository) error {
 						FOREIGN KEY (movie_id) REFERENCES Movie(id)
 			);`
 
-	_, err := repository.DB.Exec(sql)
+	_, err := db.Exec(sql)
 	return err
 }
 
-func createTableActorMovie(repository *repository.Repository) error {
+func createTableActorMovie(db *sql.DB) error {
 	sql := `CREATE TABLE IF NOT EXISTS Actor_Movie (
 				actor_id INT NOT NULL,
 				movie_id INT NOT NULL,
@@ -89,25 +97,25 @@ func createTableActorMovie(repository *repository.Repository) error {
 						FOREIGN KEY (movie_id) REFERENCES Movie(id)
 			);`
 
-	_, err := repository.DB.Exec(sql)
+	_, err := db.Exec(sql)
 	return err
 }
 
-func insertDatas(repository *repository.Repository) error {
-	if err := insertDataMovies(repository); err != nil {
+func insertDatas(db *sql.DB) error {
+	if err := insertDataMovies(db); err != nil {
 		return err
 	}
-	if err := insertDataActors(repository); err != nil {
+	if err := insertDataActors(db); err != nil {
 		return err
 	}
-	if err := insertDataGenres(repository); err != nil {
+	if err := insertDataGenres(db); err != nil {
 		return err
 	}
 	return nil
 }
 
-func insertDataMovies(repository *repository.Repository) error {
-	sql := `INSERT OR IGNORE INTO Movie (name, releaseYear, duration) VALUES 
+func insertDataMovies(db *sql.DB) error {
+	sql := `INSERT OR IGNORE INTO Movie (title, releaseYear, duration) VALUES 
 			('Inception', 2010, 148),
 			('The Shawshank Redemption', 1994, 142),
 			('The Dark Knight', 2008, 152),
@@ -118,11 +126,11 @@ func insertDataMovies(repository *repository.Repository) error {
 			('Gladiator', 2000, 155),
 			('Parasite', 2019, 132),
 			('Whiplash', 2014, 106);`
-	_, err := repository.DB.Exec(sql)
+	_, err := db.Exec(sql)
 	return err
 }
 
-func insertDataActors(repository *repository.Repository) error {
+func insertDataActors(db *sql.DB) error {
 	sql := `INSERT OR IGNORE INTO Actor (name, birthDate) VALUES 
 			('Leonardo DiCaprio', '1974-11-11'),
 			('Morgan Freeman', '1937-06-01'),
@@ -134,11 +142,11 @@ func insertDataActors(repository *repository.Repository) error {
 			('Song Kang-ho', '1967-01-17'),
 			('Miles Teller', '1987-02-20'),
 			('Cillian Murphy', '1976-05-25');`
-	_, err := repository.DB.Exec(sql)
+	_, err := db.Exec(sql)
 	return err
 }
 
-func insertDataGenres(repository *repository.Repository) error {
+func insertDataGenres(db *sql.DB) error {
 	sql := `INSERT OR IGNORE INTO Genre (name) VALUES 
 			('Action'),
 			('Comedy'),
@@ -150,6 +158,49 @@ func insertDataGenres(repository *repository.Repository) error {
 			('Documentary'),
 			('Animation'),
 			('Fantasy');`
-	_, err := repository.DB.Exec(sql)
+	_, err := db.Exec(sql)
+	return err
+}
+
+func insertMovieGenreConnections(db *sql.DB) error {
+	var count int
+	err := db.QueryRow("SELECT COUNT(*) FROM Genre_Movie").Scan(&count)
+	if err != nil {
+		return err
+	}
+
+	if count > 0 {
+		return nil
+	}
+	sql := `INSERT OR IGNORE INTO Genre_Movie (movie_id, genre_id)
+			SELECT m.id, g.id
+			FROM Movie m
+			CROSS JOIN Genre g
+			WHERE g.id IN (
+				SELECT sub.id 
+				FROM (
+					SELECT id, ROW_NUMBER() OVER (ORDER BY RANDOM()) as rn
+					FROM Genre
+				) sub
+				WHERE sub.rn <= ((ABS(RANDOM() + m.id) % 3) + 1)
+			);`
+	_, err = db.Exec(sql)
+	return err
+}
+
+func insertActorMovieRelationships(db *sql.DB) error {
+	sql := `INSERT OR IGNORE INTO Actor_Movie (actor_id, movie_id) VALUES 
+			(1, 1),
+			(2, 2),
+			(3, 3),
+			(4, 5),
+			(5, 6),
+			(6, 7),
+			(7, 8),
+			(8, 9),
+			(9, 10),
+			(10, 3),
+			(10, 4);`
+	_, err := db.Exec(sql)
 	return err
 }

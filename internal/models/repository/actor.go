@@ -2,12 +2,38 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"movies-API/internal/constants"
 	"movies-API/internal/models"
+	"time"
 )
 
-func (repository *Repository) FindAllActors(ctx context.Context) ([]models.Actor, error) {
-	query := selectAll("Actor")
-	rows, err := repository.DB.QueryContext(ctx, query)
+type ActorRepository struct {
+	DB *sql.DB
+}
+
+type IActorRepository interface {
+	FindByID(ctx context.Context, id string) (*[]models.Actor, error)
+	FindAll(ctx context.Context) ([]models.Actor, error)
+	Create(ctx context.Context, actor models.Actor) error
+	Exists(ctx context.Context, name string, queryValue string) (bool, error)
+}
+
+func NewActorRepository(db *sql.DB) *ActorRepository {
+	return &ActorRepository{DB: db}
+}
+
+func (repository *ActorRepository) Exists(ctx context.Context, name string, queryValue string) (bool, error) {
+	var count int
+	err := repository.DB.QueryRowContext(ctx, constants.CheckActorExistsSQL, name).Scan(&count)
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (repository *ActorRepository) FindAll(ctx context.Context) ([]models.Actor, error) {
+	rows, err := repository.DB.QueryContext(ctx, constants.AllActors)
 	if err != nil {
 		return nil, err
 	}
@@ -18,6 +44,12 @@ func (repository *Repository) FindAllActors(ctx context.Context) ([]models.Actor
 		if err != nil {
 			return nil, err
 		}
+
+		parsedBD, err := time.Parse(time.RFC3339, m.BirthDate)
+		if err != nil {
+			return nil, err
+		}
+		m.BirthDate = parsedBD.Format(constants.FORMAT)
 		actors = append(actors, m)
 	}
 
@@ -28,10 +60,8 @@ func (repository *Repository) FindAllActors(ctx context.Context) ([]models.Actor
 	return actors, nil
 }
 
-func (repository *Repository) InsertActor(ctx context.Context, actor models.Actor) error {
-	query := `INSERT INTO actor (name, birthDate) VALUES (?, ?);`
-
-	_, err := repository.DB.ExecContext(ctx, query, actor.Name, actor.BirthDate)
+func (repository *ActorRepository) Create(ctx context.Context, actor models.Actor) error {
+	_, err := repository.DB.ExecContext(ctx, constants.CreateActor, actor.Name, actor.BirthDate)
 	if err != nil {
 		return err
 	}

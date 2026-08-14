@@ -2,19 +2,49 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"fmt"
+	"movies-API/internal/constants"
 	"movies-API/internal/models"
+	"strings"
+	// "strings"
 )
 
-func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie, error) {
-	query := selectAll("Movie")
-	rows, err := repository.DB.QueryContext(ctx, query)
+type MovieRepository struct {
+	DB *sql.DB
+}
+
+type IMovieRepository interface {
+	FindByID(ctx context.Context, id string) (*[]models.Movie, error)
+	FindAll(ctx context.Context) ([]models.Movie, error)
+	Create(ctx context.Context, movie models.Movie) error
+	Exists(ctx context.Context, name string, queryValue string) (bool, error)
+}
+
+func NewMovieRepository(db *sql.DB) *MovieRepository {
+	return &MovieRepository{DB: db}
+}
+
+func (repository *MovieRepository) Exists(ctx context.Context, name string, queryValue string) (bool, error) {
+	var count int
+	err := repository.DB.QueryRowContext(ctx, constants.CheckMovieExistsSQL, name).Scan(&count)
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (repository *MovieRepository) FindAll(ctx context.Context) ([]*models.Movie, error) {
+	rows, err := repository.DB.QueryContext(ctx, constants.AllMovies)
 	if err != nil {
 		return nil, err
 	}
-	movies := []models.Movie{}
+	defer rows.Close()
+
+	movies := []*models.Movie{}
 	for rows.Next() {
-		m := models.Movie{}
-		err := rows.Scan(&m.ID, &m.Name, &m.ReleaseYear, &m.Duration)
+		m := &models.Movie{}
+		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration, &m.GenreIDs)
 		if err != nil {
 			return nil, err
 		}
@@ -28,12 +58,54 @@ func (repository *Repository) FindAllMovies(ctx context.Context) ([]models.Movie
 	return movies, nil
 }
 
-func (repository *Repository) InsertMovie(ctx context.Context, movie models.Movie) error {
-	query := `INSERT INTO Movie (name, releaseYear, duration) VALUES (?, ?, ?);`
-
-	_, err := repository.DB.ExecContext(ctx, query, movie.Name, movie.ReleaseYear, movie.Duration)
+func (repository *MovieRepository) Create(ctx context.Context, movie models.Movie) error {
+	tx, err := repository.DB.BeginTx(ctx, nil) 
 	if err != nil {
 		return err
 	}
-	return nil
+
+	defer tx.Rollback()
+
+	repMovie, err := tx.ExecContext(ctx, constants.CreateMovie, movie.Title, movie.ReleaseYear, movie.Duration)
+	if err != nil {
+		return err
+	}
+	movieID, _ := repMovie.LastInsertId()
+
+	if len(movie.Genres) > 0 {
+		valueStrings := make([]string, 0, len(movie.Genres))
+		valueArgs := make([]any, 0, len(movie.Genres)*2)
+
+		for _, genre := range movie.Genres {
+			valueStrings = append(valueStrings, "(?, ?)")
+			valueArgs = append(valueArgs, movieID, genre.ID)
+		}
+
+		query := fmt.Sprintf("INSERT INTO Genre_Movie (movie_id, genre_id) VALUES %s",
+			strings.Join(valueStrings, ","))
+
+		_, err = tx.ExecContext(ctx, query, valueArgs...)
+		if err != nil {
+			return fmt.Errorf("Insert movie_genre batch: %w", err)
+		}
+	}
+
+	return tx.Commit()
+}
+
+func (repository *MovieRepository) FindByID(ctx context.Context, id string) (models.Movie, error) {
+	query := `SELECT * FROM Movie WHERE id=` + id
+	var modelMovie models.Movie
+	row, err := repository.DB.QueryContext(ctx, query)
+	if err != nil {
+		return models.Movie{}, err
+	}
+	if err := row.Scan(&modelMovie.ID, &modelMovie.Title); err != nil {
+		return models.Movie{}, err
+	}
+	err = row.Err()
+	if err != nil {
+		return models.Movie{}, err
+	}
+	return modelMovie, nil
 }
