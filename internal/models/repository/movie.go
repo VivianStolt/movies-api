@@ -43,11 +43,13 @@ func (repository *MovieRepository) FindAll(ctx context.Context) ([]*models.Movie
 
 	movies := []*models.Movie{}
 	for rows.Next() {
+		var genreString sql.NullString
 		m := &models.Movie{}
-		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration, &m.GenreIDs)
+		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration, &genreString)
 		if err != nil {
 			return nil, err
 		}
+		m.GenreIDs = genreString.String
 		movies = append(movies, m)
 	}
 
@@ -59,7 +61,7 @@ func (repository *MovieRepository) FindAll(ctx context.Context) ([]*models.Movie
 }
 
 func (repository *MovieRepository) Create(ctx context.Context, movie models.Movie) error {
-	tx, err := repository.DB.BeginTx(ctx, nil) 
+	tx, err := repository.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
