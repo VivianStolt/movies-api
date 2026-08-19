@@ -36,7 +36,11 @@ const FindGenreByID = `SELECT * FROM Genre WHERE id=?;`
 
 const DeleteGenreByID = `DELETE FROM Genre WHERE id = ?;`
 
-
+const MoviesByGenre = `SELECT g.*, group_concat(gm.movie_id)
+							FROM Genre g LEFT JOIN Genre_Movie gm
+							ON g.id=gm.genre_id
+							WHERE g.id = ?
+							GROUP BY g.id;`
 
 // -- Genre_Movie --
 
