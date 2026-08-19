@@ -10,7 +10,11 @@ const AllMovies = `SELECT m.*, group_concat(gm.genre_id)
 			GROUP BY m.id
 			ORDER BY id DESC;`
 
+<<<<<<< HEAD
 const SelectConnections = ``
+=======
+// -- Actor --
+>>>>>>> develop
 
 const CheckMovieExistsSQL = `SELECT COUNT(id) FROM Movie WHERE title = ?;`
 
@@ -23,6 +27,10 @@ const AllActors = `SELECT * FROM Actor ORDER BY id DESC;`
 const CheckActorExistsSQL = `SELECT COUNT(id) FROM Actor WHERE name = ?;`
 
 const CreateActor = `INSERT INTO Actor (name, birthDate) VALUES (?, ?);`
+
+const DeleteActor = `DELETE FROM Actor WHERE id=?;`
+
+const FindActorByID = `SELECT * FROM Actor WHERE id=?;`
 
 // -- Genre --
 
@@ -45,3 +53,7 @@ const MoviesByGenre = `SELECT g.*, group_concat(gm.movie_id)
 // -- Genre_Movie --
 
 const CreateGenreMovieCon = `INSERT INTO Genre_Movie (genre_id, movie_id) VALUES (?, ?);`
+
+// -- Actor_Movie --
+
+const CreateActorMovieCon = `INSERT INTO Actor_Movie (actor_id, movie_id) VALUES (?, ?);`
