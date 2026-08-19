@@ -5,7 +5,7 @@ const FORMAT = "2006-01-02"
 // -- Movie --
 
 const AllMovies = `SELECT m.*, group_concat(gm.genre_id)
-			FROM Movie m JOIN Genre_Movie gm
+			FROM Movie m LEFT JOIN Genre_Movie gm
 			ON m.id=gm.movie_id
 			GROUP BY m.id
 			ORDER BY id DESC;`
@@ -38,7 +38,7 @@ const FindGenreByID = `SELECT * FROM Genre WHERE id=?;`
 
 const DeleteGenreByID = `DELETE FROM Genre WHERE id = ?;`
 
-const MoviesByGenre = `SELECT g.*, group_concat(gm.movie_id)
+const MoviesByGenre = `SELECT group_concat(gm.movie_id)
 							FROM Genre g LEFT JOIN Genre_Movie gm
 							ON g.id=gm.genre_id
 							WHERE g.id = ?
