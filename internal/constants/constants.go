@@ -4,17 +4,11 @@ const FORMAT = "2006-01-02"
 
 // -- Movie --
 
-const AllMovies = `SELECT m.*, group_concat(gm.genre_id) 
+const AllMovies = `SELECT m.*, group_concat(gm.genre_id)
 			FROM Movie m JOIN Genre_Movie gm
 			ON m.id=gm.movie_id
 			GROUP BY m.id
 			ORDER BY id DESC;`
-
-<<<<<<< HEAD
-const SelectConnections = ``
-=======
-// -- Actor --
->>>>>>> develop
 
 const CheckMovieExistsSQL = `SELECT COUNT(id) FROM Movie WHERE title = ?;`
 
