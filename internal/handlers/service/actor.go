@@ -75,3 +75,44 @@ func (service *Service) CreateActor() http.HandlerFunc {
 		w.WriteHeader(http.StatusCreated)
 	}
 }
+
+func (service *Service) FindActorByID() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		ctx := r.Context()
+		actor, err := service.Actors.FindByID(ctx, id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		json.NewEncoder(w).Encode(actor)
+	}
+}
+
+func (service *Service) DeleteActor() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		ctx := r.Context()
+
+		//validation goes here
+			//if force==true, delete
+			//does the Actor have relationships? if so no delete
+
+		err := service.Actors.DeleteActor(ctx, id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNoContent)
+
+		//http.StatusNoContent should be enough information
+		//json.NewEncoder(w).Encode(actor)
+	}
+}
+
