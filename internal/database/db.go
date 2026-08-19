@@ -93,8 +93,8 @@ func createTableActorMovie(db *sql.DB) error {
 				actor_id INT NOT NULL,
 				movie_id INT NOT NULL,
 						PRIMARY KEY (actor_id, movie_id),
-						FOREIGN KEY (actor_id) REFERENCES Actor(id),
-						FOREIGN KEY (movie_id) REFERENCES Movie(id)
+						FOREIGN KEY (actor_id) REFERENCES Actor(id) ON DELETE CASCADE,
+						FOREIGN KEY (movie_id) REFERENCES Movie(id) ON DELETE CASCADE
 			);`
 
 	_, err := db.Exec(sql)
@@ -199,8 +199,9 @@ func insertActorMovieRelationships(db *sql.DB) error {
 			(7, 8),
 			(8, 9),
 			(9, 10),
-			(10, 3),
-			(10, 4);`
+			(9, 3),
+			(9, 4);`
 	_, err := db.Exec(sql)
 	return err
 }
+
