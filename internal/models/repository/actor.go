@@ -13,10 +13,11 @@ type ActorRepository struct {
 }
 
 type IActorRepository interface {
-	FindByID(ctx context.Context, id string) (*[]models.Actor, error)
+	FindByID(ctx context.Context, id string) (models.Actor, error)
 	FindAll(ctx context.Context) ([]models.Actor, error)
 	Create(ctx context.Context, actor models.Actor) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
+	DeleteActor(ctx context.Context, id string) error
 }
 
 func NewActorRepository(db *sql.DB) *ActorRepository {
@@ -62,6 +63,23 @@ func (repository *ActorRepository) FindAll(ctx context.Context) ([]models.Actor,
 
 func (repository *ActorRepository) Create(ctx context.Context, actor models.Actor) error {
 	_, err := repository.DB.ExecContext(ctx, constants.CreateActor, actor.Name, actor.BirthDate)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (repository *ActorRepository) FindByID(ctx context.Context, id string) (models.Actor, error) {
+	var modelActor models.Actor
+	err := repository.DB.QueryRowContext(ctx, constants.FindActorByID, id).Scan(&modelActor.ID, &modelActor.Name, &modelActor.BirthDate)
+	if err != nil {
+		return models.Actor{}, err
+	}
+	return modelActor, nil
+}
+
+func (repository *ActorRepository) DeleteActor(ctx context.Context, id string) error {
+	_, err := repository.DB.ExecContext(ctx, constants.DeleteActor, id)
 	if err != nil {
 		return err
 	}
