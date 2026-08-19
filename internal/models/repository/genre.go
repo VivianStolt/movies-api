@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"movies-API/internal/constants"
 	"movies-API/internal/models"
 )
@@ -16,6 +17,7 @@ type IGenreRepository interface {
 	FindAll(ctx context.Context) ([]models.Genre, error)
 	Create(ctx context.Context, genre models.Genre) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
+	Delete(ctx context.Context, id string, force bool) error
 }
 
 func NewGenreRepository(db *sql.DB) *GenreRepository {
@@ -66,8 +68,29 @@ func (repository *GenreRepository) FindAll(ctx context.Context) ([]models.Genre,
 
 func (repository *GenreRepository) Create(ctx context.Context, genre models.Genre) error {
 	_, err := repository.DB.ExecContext(ctx, constants.CreateGenre, genre.Name)
-	if err != nil {
-		return err
+	return err
+}
+
+func (repository *GenreRepository) Delete(ctx context.Context, id string, force bool) error {
+	if force {
+		_, err := repository.DB.ExecContext(ctx, constants.DeleteGenreByID, id)
+		if err != nil {
+			return err
+		}
+	} else {
+		var moviesString sql.NullString
+		err := repository.DB.QueryRowContext(ctx, constants.MoviesByGenre, id).Scan(&moviesString)
+		if err != nil {
+			return err
+		}
+		if !moviesString.Valid {
+			_, err := repository.DB.ExecContext(ctx, constants.DeleteGenreByID, id)
+			if err != nil {
+				return err
+			}
+		} else {
+			return fmt.Errorf("Genre has connections with these movies: %s", moviesString.String)
+		}
 	}
 	return nil
 }

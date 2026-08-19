@@ -84,3 +84,17 @@ func (service *Service) FindGenreByID() http.HandlerFunc {
 		json.NewEncoder(w).Encode(genre)
 	}
 }
+
+func (service *Service) DeleteGenre() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		force := r.URL.Query().Get("force") == "true"
+		ctx := r.Context()
+		if err := service.Genres.Delete(ctx, id, force); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
