@@ -15,10 +15,11 @@ type MovieRepository struct {
 }
 
 type IMovieRepository interface {
-	FindByID(ctx context.Context, id string) (*[]models.Movie, error)
+	FindByID(ctx context.Context, id string) ([]*models.Movie, error)
 	FindAll(ctx context.Context) ([]models.Movie, error)
 	Create(ctx context.Context, movie models.Movie) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
+	FindByGenre(ctx context.Context, genreID string) ([]*models.Movie, error)
 }
 
 func NewMovieRepository(db *sql.DB) *MovieRepository {
@@ -96,9 +97,8 @@ func (repository *MovieRepository) Create(ctx context.Context, movie models.Movi
 }
 
 func (repository *MovieRepository) FindByID(ctx context.Context, id string) (models.Movie, error) {
-	query := `SELECT * FROM Movie WHERE id=` + id
 	var modelMovie models.Movie
-	row, err := repository.DB.QueryContext(ctx, query)
+	row, err := repository.DB.QueryContext(ctx, constants.FindMovieByID, id)
 	if err != nil {
 		return models.Movie{}, err
 	}
@@ -110,4 +110,28 @@ func (repository *MovieRepository) FindByID(ctx context.Context, id string) (mod
 		return models.Movie{}, err
 	}
 	return modelMovie, nil
+}
+
+func (repository *MovieRepository) FindByGenre(ctx context.Context, genreID string) ([]*models.Movie, error) {
+	rows, err := repository.DB.QueryContext(ctx, constants.MoviesByGenre, genreID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var moviesByGenre []*models.Movie
+	for rows.Next() {
+		var genreString sql.NullString
+		movie := &models.Movie{}
+		if err := rows.Scan(&movie.ID, &movie.Title, &movie.ReleaseYear, &movie.Duration, &genreString); err != nil {
+			return nil, err
+		}
+		movie.GenreIDs = genreString.String
+		moviesByGenre = append(moviesByGenre, movie)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	return moviesByGenre, nil
 }
