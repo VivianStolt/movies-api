@@ -80,7 +80,7 @@ func (repository *GenreRepository) Delete(ctx context.Context, id string, force 
 		}
 	} else {
 		var moviesString sql.NullString
-		err := repository.DB.QueryRowContext(ctx, constants.MoviesByGenre, id).Scan(&moviesString)
+		err := repository.DB.QueryRowContext(ctx, constants.MovieIDsByGenre, id).Scan(&moviesString)
 		if err != nil {
 			return err
 		}

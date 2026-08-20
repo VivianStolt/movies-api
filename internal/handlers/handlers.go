@@ -7,7 +7,7 @@ import (
 
 func Routes(service *service.Service) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/movies/", service.FindAllMovies())
+	mux.HandleFunc("GET /api/movies/", service.FindMovies())
 	mux.HandleFunc("GET /api/actors/", service.FindAllActors())
 	mux.HandleFunc("GET /api/genres/", service.FindAllGenres())
 	mux.HandleFunc("POST /api/movies/", service.CreateMovie())

@@ -10,9 +10,17 @@ const AllMovies = `SELECT m.*, group_concat(gm.genre_id)
 			GROUP BY m.id
 			ORDER BY id DESC;`
 
+const MoviesByGenre = `SELECT m.*, GROUP_CONCAT(gm.genre_id)
+				FROM Movie m
+				JOIN Genre_Movie gm_filter ON m.id = gm_filter.movie_id AND gm_filter.genre_id = ?
+				LEFT JOIN Genre_Movie gm ON m.id = gm.movie_id
+				GROUP BY m.id;`
+
 const CheckMovieExistsSQL = `SELECT COUNT(id) FROM Movie WHERE title = ?;`
 
 const CreateMovie = `INSERT INTO Movie (title, releaseYear, duration) VALUES (?, ?, ?);`
+
+const FindMovieByID = `SELECT * FROM Movie WHERE id=?`
 
 // -- Actor --
 
@@ -38,7 +46,7 @@ const FindGenreByID = `SELECT * FROM Genre WHERE id=?;`
 
 const DeleteGenreByID = `DELETE FROM Genre WHERE id = ?;`
 
-const MoviesByGenre = `SELECT group_concat(gm.movie_id)
+const MovieIDsByGenre = `SELECT group_concat(gm.movie_id)
 							FROM Genre g LEFT JOIN Genre_Movie gm
 							ON g.id=gm.genre_id
 							WHERE g.id = ?
