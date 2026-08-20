@@ -98,3 +98,21 @@ func (service *Service) DeleteGenre() http.HandlerFunc {
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
+
+func (service *Service) UpdateGenre() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		var updateGenre models.Genre
+		if err := json.NewDecoder(r.Body).Decode(&updateGenre); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		ctx := r.Context()
+		if err := service.Genres.Update(ctx, id, updateGenre.Name); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusAccepted)
+	}
+}

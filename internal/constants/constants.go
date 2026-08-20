@@ -44,6 +44,8 @@ const MoviesByGenre = `SELECT group_concat(gm.movie_id)
 							WHERE g.id = ?
 							GROUP BY g.id;`
 
+const UpdateGenreName = `UPDATE Genre SET name=? WHERE id=?;`
+
 // -- Genre_Movie --
 
 const CreateGenreMovieCon = `INSERT INTO Genre_Movie (genre_id, movie_id) VALUES (?, ?);`
