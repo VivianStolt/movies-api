@@ -40,6 +40,7 @@ func (service *Service) FindMovies() http.HandlerFunc {
 		ctx := r.Context()
 		genreID := r.URL.Query().Get("genre")
 		allGenres, err := service.Genres.FindAll(ctx)
+		allActors, err := service.Actors.FindAll(ctx)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -62,7 +63,7 @@ func (service *Service) FindMovies() http.HandlerFunc {
 				return
 			}
 		}
-		movies, err = parseMovieData(movies, allGenres)
+		movies, err = parseMovieData(movies, allGenres, allActors)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
@@ -101,7 +102,7 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 	}
 }
 
-func parseMovieData(movies []*models.Movie, allGenres []models.Genre) ([]*models.Movie, error) {
+func parseMovieData(movies []*models.Movie, allGenres []models.Genre, allActors []models.Actor) ([]*models.Movie, error) {
 
 	genreMap := make(map[int]models.Genre)
 	for _, g := range allGenres {
@@ -132,5 +133,38 @@ func parseMovieData(movies []*models.Movie, allGenres []models.Genre) ([]*models
 		}
 		movies[i].Genres = movieGenres
 	}
+
+	actorMap := make(map[int]models.Actor)
+	for _, a := range allActors {
+		actorMap[a.ID] = a
+	}
+
+	for i := range movies {
+
+		if movies[i].ActorIDs == "" {
+			continue
+		}
+
+		actorIDsString := strings.Split(movies[i].ActorIDs, ",")
+		var movieActors []models.Actor
+
+		for _, idString := range actorIDsString {
+			if idString == "" {
+				continue
+			}
+
+			actorID, err := strconv.Atoi(idString)
+			if err != nil {
+				return nil, err
+			}
+			if actor, found := actorMap[actorID]; found {
+				movieActors = append(movieActors, actor)
+			}
+		}
+		movies[i].Actors = movieActors
+	}
+
+
+
 	return movies, nil
 }
