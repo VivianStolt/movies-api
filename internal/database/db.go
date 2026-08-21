@@ -115,7 +115,7 @@ func insertDatas(db *sql.DB) error {
 }
 
 func insertDataMovies(db *sql.DB) error {
-	sql := `INSERT OR IGNORE INTO Movie (title, releaseYear, duration) VALUES 
+	sql := `INSERT OR IGNORE INTO Movie (title, releaseYear, duration) VALUES
 			('Inception', 2010, 148),
 			('The Shawshank Redemption', 1994, 142),
 			('The Dark Knight', 2008, 152),
@@ -131,7 +131,7 @@ func insertDataMovies(db *sql.DB) error {
 }
 
 func insertDataActors(db *sql.DB) error {
-	sql := `INSERT OR IGNORE INTO Actor (name, birthDate) VALUES 
+	sql := `INSERT OR IGNORE INTO Actor (name, birthDate) VALUES
 			('Leonardo DiCaprio', '1974-11-11'),
 			('Morgan Freeman', '1937-06-01'),
 			('Christian Bale', '1974-01-30'),
@@ -147,7 +147,7 @@ func insertDataActors(db *sql.DB) error {
 }
 
 func insertDataGenres(db *sql.DB) error {
-	sql := `INSERT OR IGNORE INTO Genre (name) VALUES 
+	sql := `INSERT OR IGNORE INTO Genre (name) VALUES
 			('Action'),
 			('Comedy'),
 			('Drama'),
@@ -173,23 +173,25 @@ func insertMovieGenreConnections(db *sql.DB) error {
 		return nil
 	}
 	sql := `INSERT OR IGNORE INTO Genre_Movie (movie_id, genre_id)
-			SELECT m.id, g.id
-			FROM Movie m
-			CROSS JOIN Genre g
-			WHERE g.id IN (
-				SELECT sub.id 
-				FROM (
-					SELECT id, ROW_NUMBER() OVER (ORDER BY RANDOM()) as rn
-					FROM Genre
-				) sub
-				WHERE sub.rn <= ((ABS(RANDOM() + m.id) % 3) + 1)
-			);`
+				WITH NewGenresTable AS (
+			    SELECT
+			        m.id m_id,
+			        g.id g_id,
+			        ROW_NUMBER() OVER (PARTITION BY m.id ORDER BY RANDOM()) as rn,
+			        ((ABS(RANDOM() + m.id) % 3) + 1) as max_genres
+			    FROM Movie m
+			    CROSS JOIN Genre g
+				)
+				SELECT m_id, g_id
+				FROM NewGenresTable
+				WHERE rn <= max_genres;`
+
 	_, err = db.Exec(sql)
 	return err
 }
 
 func insertActorMovieRelationships(db *sql.DB) error {
-	sql := `INSERT OR IGNORE INTO Actor_Movie (actor_id, movie_id) VALUES 
+	sql := `INSERT OR IGNORE INTO Actor_Movie (actor_id, movie_id) VALUES
 			(1, 1),
 			(2, 2),
 			(3, 3),
@@ -204,4 +206,3 @@ func insertActorMovieRelationships(db *sql.DB) error {
 	_, err := db.Exec(sql)
 	return err
 }
-
