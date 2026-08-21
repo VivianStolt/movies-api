@@ -1,10 +1,5 @@
 package constants
 
-// import (
-// 	"errors"
-// 	"fmt"
-// )
-
 const FORMAT = "2006-01-02"
 
 // -- Movie --
@@ -71,6 +66,13 @@ const CreateGenreMovieCon = `INSERT INTO Genre_Movie (genre_id, movie_id) VALUES
 const CreateActorMovieCon = `INSERT INTO Actor_Movie (actor_id, movie_id) VALUES (?, ?);`
 
 // -- Errors --
+
+// func ReturnNotFoundError() error {
+// 	var ErrNotFound = errors.New("Not Found")
+// 	return ErrNotFound
+// }
+
+
 
 // type ErrNotFound struct {
 // 	StatusCode int
