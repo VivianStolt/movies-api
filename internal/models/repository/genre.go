@@ -18,6 +18,7 @@ type IGenreRepository interface {
 	Create(ctx context.Context, genre models.Genre) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	Delete(ctx context.Context, id string, force bool) error
+	Update(ctx context.Context, id string, name string) error
 }
 
 func NewGenreRepository(db *sql.DB) *GenreRepository {
@@ -79,7 +80,7 @@ func (repository *GenreRepository) Delete(ctx context.Context, id string, force 
 		}
 	} else {
 		var moviesString sql.NullString
-		err := repository.DB.QueryRowContext(ctx, constants.MoviesByGenre, id).Scan(&moviesString)
+		err := repository.DB.QueryRowContext(ctx, constants.MovieIDsByGenre, id).Scan(&moviesString)
 		if err != nil {
 			return err
 		}
@@ -93,4 +94,9 @@ func (repository *GenreRepository) Delete(ctx context.Context, id string, force 
 		}
 	}
 	return nil
+}
+
+func (repository *GenreRepository) Update(ctx context.Context, id string, name string) error {
+	_, err := repository.DB.ExecContext(ctx, constants.UpdateGenreName, name, id)
+	return err
 }

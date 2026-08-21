@@ -35,50 +35,37 @@ func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie
 	return 0, nil
 }
 
-func (service *Service) FindAllMovies() http.HandlerFunc {
+func (service *Service) FindMovies() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		movies, err := service.Movies.FindAll(ctx)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-
+		genreID := r.URL.Query().Get("genre")
 		allGenres, err := service.Genres.FindAll(ctx)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-
-		genreMap := make(map[int]models.Genre)
-		for _, g := range allGenres {
-			genreMap[g.ID] = g
+		var movies []*models.Movie
+		if genreID == "" {
+			movies, err = service.Movies.FindAll(ctx)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+		} else {
+			_, err := strconv.Atoi(genreID)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			}
+			movies, err = service.Movies.FindByGenre(ctx, genreID)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
 		}
-
-		for i := range movies {
-
-			if movies[i].GenreIDs == "" {
-				continue
-			}
-
-			genreIDsString := strings.Split(movies[i].GenreIDs, ",")
-			var movieGenres []models.Genre
-
-			for _, idString := range genreIDsString {
-				if idString == "" {
-					continue
-				}
-
-				genreID, err := strconv.Atoi(idString)
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusBadRequest)
-					return
-				}
-				if genre, found := genreMap[genreID]; found {
-					movieGenres = append(movieGenres, genre)
-				}
-			}
-			movies[i].Genres = movieGenres
+		movies, err = parseMovieData(movies, allGenres)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -112,4 +99,38 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 
 		w.WriteHeader(http.StatusCreated)
 	}
+}
+
+func parseMovieData(movies []*models.Movie, allGenres []models.Genre) ([]*models.Movie, error) {
+
+	genreMap := make(map[int]models.Genre)
+	for _, g := range allGenres {
+		genreMap[g.ID] = g
+	}
+
+	for i := range movies {
+
+		if movies[i].GenreIDs == "" {
+			continue
+		}
+
+		genreIDsString := strings.Split(movies[i].GenreIDs, ",")
+		var movieGenres []models.Genre
+
+		for _, idString := range genreIDsString {
+			if idString == "" {
+				continue
+			}
+
+			genreID, err := strconv.Atoi(idString)
+			if err != nil {
+				return nil, err
+			}
+			if genre, found := genreMap[genreID]; found {
+				movieGenres = append(movieGenres, genre)
+			}
+		}
+		movies[i].Genres = movieGenres
+	}
+	return movies, nil
 }
