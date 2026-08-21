@@ -44,13 +44,15 @@ func (repository *MovieRepository) FindAll(ctx context.Context) ([]*models.Movie
 
 	movies := []*models.Movie{}
 	for rows.Next() {
+		var actorString sql.NullString
 		var genreString sql.NullString
 		m := &models.Movie{}
-		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration, &genreString)
+		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseYear, &m.Duration, &actorString, &genreString)
 		if err != nil {
 			return nil, err
 		}
 		m.GenreIDs = genreString.String
+		m.ActorIDs = actorString.String
 		movies = append(movies, m)
 	}
 
