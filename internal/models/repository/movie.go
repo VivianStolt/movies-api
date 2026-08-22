@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"movies-API/internal/constants"
+	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
 	"strings"
 	// "strings"
@@ -15,11 +16,12 @@ type MovieRepository struct {
 }
 
 type IMovieRepository interface {
-	FindByID(ctx context.Context, id string) ([]*models.Movie, error)
-	FindAll(ctx context.Context) ([]models.Movie, error)
+	FindByID(ctx context.Context, id string) (models.Movie, error)
+	FindAll(ctx context.Context) ([]*models.Movie, error)
 	Create(ctx context.Context, movie models.Movie) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	FindByGenre(ctx context.Context, genreID string) ([]*models.Movie, error)
+	Delete(ctx context.Context, id string, force bool) error
 }
 
 func NewMovieRepository(db *sql.DB) *MovieRepository {
@@ -33,6 +35,23 @@ func (repository *MovieRepository) Exists(ctx context.Context, name string, quer
 		return false, err
 	}
 	return count > 0, nil
+}
+
+func (repository *MovieRepository) FindByID(ctx context.Context, id string) (models.Movie, error) {
+	var modelMovie models.Movie
+	var genreString sql.NullString
+	var actorString sql.NullString
+	err := repository.DB.QueryRowContext(ctx, constants.FindMovieByID, id).Scan(&modelMovie.ID, &modelMovie.Title, &modelMovie.ReleaseYear, &modelMovie.Duration, &actorString, &genreString)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return models.Movie{}, customerrors.ErrNotFound()
+		} else {
+			return models.Movie{}, err
+		}
+	}
+	modelMovie.GenreIDs = genreString.String
+	modelMovie.ActorIDs = actorString.String
+	return modelMovie, nil
 }
 
 func (repository *MovieRepository) FindAll(ctx context.Context) ([]*models.Movie, error) {
@@ -98,22 +117,6 @@ func (repository *MovieRepository) Create(ctx context.Context, movie models.Movi
 	return tx.Commit()
 }
 
-func (repository *MovieRepository) FindByID(ctx context.Context, id string) (models.Movie, error) {
-	var modelMovie models.Movie
-	row, err := repository.DB.QueryContext(ctx, constants.FindMovieByID, id)
-	if err != nil {
-		return models.Movie{}, err
-	}
-	if err := row.Scan(&modelMovie.ID, &modelMovie.Title); err != nil {
-		return models.Movie{}, err
-	}
-	err = row.Err()
-	if err != nil {
-		return models.Movie{}, err
-	}
-	return modelMovie, nil
-}
-
 func (repository *MovieRepository) FindByGenre(ctx context.Context, genreID string) ([]*models.Movie, error) {
 	rows, err := repository.DB.QueryContext(ctx, constants.MoviesByGenre, genreID)
 	if err != nil {
@@ -136,4 +139,38 @@ func (repository *MovieRepository) FindByGenre(ctx context.Context, genreID stri
 		return nil, err
 	}
 	return moviesByGenre, nil
+}
+
+func (repository *MovieRepository) Delete(ctx context.Context, id string, force bool) error {
+	if force {
+		_, err := repository.DB.ExecContext(ctx, constants.DeleteMovieByID, id)
+		if err != nil {
+			return err
+		}
+	} else {
+		var movieTitle sql.NullString
+		var genresString sql.NullString
+		var actorsString sql.NullString
+		err := repository.DB.QueryRowContext(ctx, constants.ActorAndGenreIDsByMovie, id).Scan(&movieTitle, &genresString, &actorsString)
+		if err != nil {
+			return err
+		}
+		if !genresString.Valid && !actorsString.Valid {
+			_, err := repository.DB.ExecContext(ctx, constants.DeleteMovieByID, id)
+			if err != nil {
+				return err
+			}
+		} else {
+			var message strings.Builder
+			if genresString.Valid && actorsString.Valid {
+				message.WriteString(fmt.Sprintf("Cannot delete movie '%s' because it has %s associated genres and %s associated actors", movieTitle.String, genresString.String, actorsString.String))
+			} else if genresString.Valid {
+				message.WriteString(fmt.Sprintf("Cannot delete movie '%s' because it has %s associated genres", movieTitle.String, genresString.String))
+			} else if actorsString.Valid {
+				message.WriteString(fmt.Sprintf("Cannot delete movie '%s' because it has %s associated actors", movieTitle.String, actorsString.String))
+			}
+			return fmt.Errorf(message.String())
+		}
+	}
+	return nil
 }
