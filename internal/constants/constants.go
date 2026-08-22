@@ -4,8 +4,11 @@ const FORMAT = "2006-01-02"
 
 // -- Movie --
 
-const AllMovies = `SELECT m.*, group_concat(gm.genre_id)
-			FROM Movie m LEFT JOIN Genre_Movie gm
+const AllMovies = `SELECT m.*, group_concat(distinct am.actor_id), group_concat(distinct gm.genre_id)
+			FROM Movie m
+			LEFT JOIN Actor_Movie am
+			ON m.id=am.movie_id
+			LEFT JOIN Genre_Movie gm
 			ON m.id=gm.movie_id
 			GROUP BY m.id
 			ORDER BY id DESC;`
@@ -61,3 +64,36 @@ const CreateGenreMovieCon = `INSERT INTO Genre_Movie (genre_id, movie_id) VALUES
 // -- Actor_Movie --
 
 const CreateActorMovieCon = `INSERT INTO Actor_Movie (actor_id, movie_id) VALUES (?, ?);`
+
+// -- Errors --
+
+// func ReturnNotFoundError() error {
+// 	var ErrNotFound = errors.New("Not Found")
+// 	return ErrNotFound
+// }
+
+
+
+// type ErrNotFound struct {
+// 	StatusCode int
+// 	Err error
+// }
+
+// func (r *ErrNotFound) Error() string {
+// 	return fmt.Sprintf("status %d: err %v", r.StatusCode, r.Err)
+// }
+
+// func CreateNotFoundError() error {
+// 	return &ErrNotFound{
+// 		StatusCode: 404,
+// 		Err:        errors.New("Not found"),
+// 	}
+// }
+
+// func main() {
+// 	err := doRequest()
+// 	if err != nil {
+// 		fmt.Println(err)
+// 	}
+// 	fmt.Println("success!")
+// }
