@@ -128,6 +128,20 @@ func (service *Service) FindMoviesByID() http.HandlerFunc {
 	}
 }
 
+func (service *Service) DeleteMovie() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		force := r.URL.Query().Get("force") == "true"
+		ctx := r.Context()
+		if err := service.Movies.Delete(ctx, id, force); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
 func (service *Service) parseMovieData(movies []*models.Movie, ctx context.Context) ([]*models.Movie, error) {
 	allGenres, err := service.Genres.FindAll(ctx)
 	if err != nil {
