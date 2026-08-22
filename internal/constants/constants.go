@@ -23,7 +23,13 @@ const CheckMovieExistsSQL = `SELECT COUNT(id) FROM Movie WHERE title = ?;`
 
 const CreateMovie = `INSERT INTO Movie (title, releaseYear, duration) VALUES (?, ?, ?);`
 
-const FindMovieByID = `SELECT * FROM Movie WHERE id=?`
+const FindMovieByID = `SELECT m.*, group_concat(distinct am.actor_id), group_concat(distinct gm.genre_id)
+					FROM Movie m
+					LEFT JOIN Actor_Movie am ON m.id=am.movie_id
+					LEFT JOIN Genre_Movie gm ON m.id=gm.movie_id
+					WHERE m.id=?
+					GROUP BY m.id
+					ORDER BY id DESC;`
 
 // -- Actor --
 
@@ -71,8 +77,6 @@ const CreateActorMovieCon = `INSERT INTO Actor_Movie (actor_id, movie_id) VALUES
 // 	var ErrNotFound = errors.New("Not Found")
 // 	return ErrNotFound
 // }
-
-
 
 // type ErrNotFound struct {
 // 	StatusCode int
