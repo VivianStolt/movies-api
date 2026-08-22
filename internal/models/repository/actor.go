@@ -6,6 +6,7 @@ import (
 	"movies-API/internal/constants"
 	"movies-API/internal/models"
 	"time"
+	"fmt"
 )
 
 type ActorRepository struct {
@@ -17,7 +18,7 @@ type IActorRepository interface {
 	FindAll(ctx context.Context) ([]models.Actor, error)
 	Create(ctx context.Context, actor models.Actor) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
-	DeleteActor(ctx context.Context, id string) error
+	DeleteActor(ctx context.Context, id string, force bool) error
 }
 
 func NewActorRepository(db *sql.DB) *ActorRepository {
@@ -78,10 +79,27 @@ func (repository *ActorRepository) FindByID(ctx context.Context, id string) (mod
 	return modelActor, nil
 }
 
-func (repository *ActorRepository) DeleteActor(ctx context.Context, id string) error {
-	_, err := repository.DB.ExecContext(ctx, constants.DeleteActor, id)
-	if err != nil {
-		return err
+func (repository *ActorRepository) DeleteActor(ctx context.Context, id string, force bool) error {
+	
+	if force{
+		_, err := repository.DB.ExecContext(ctx, constants.DeleteActor, id)
+		if err != nil {
+			return err
+		}
+	} else {
+		var moviesString sql.NullString
+		err := repository.DB.QueryRowContext(ctx, constants.MovieIDsByActor, id).Scan(&moviesString)
+		if err != nil {
+			return err
+		}
+		if !moviesString.Valid {
+			_, err := repository.DB.ExecContext(ctx, constants.DeleteActor, id)
+			if err != nil {
+				return err
+			}
+		} else {
+			return fmt.Errorf("Actor has connections with these movies: %s", moviesString.String)
+		}
 	}
 	return nil
 }
