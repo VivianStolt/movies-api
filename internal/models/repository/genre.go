@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"movies-API/internal/constants"
 	customerrors "movies-API/internal/errors"
@@ -39,7 +40,7 @@ func (repository *GenreRepository) FindByID(ctx context.Context, id string) (mod
 	var modelGenre models.Genre
 	err := repository.DB.QueryRowContext(ctx, constants.FindGenreByID, id).Scan(&modelGenre.ID, &modelGenre.Name)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return models.Genre{}, customerrors.ErrNotFound()
 		} else {
 			return models.Genre{}, err
