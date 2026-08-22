@@ -39,15 +39,10 @@ func (service *Service) FindMovies() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		genreID := r.URL.Query().Get("genre")
+		releaseYear := r.URL.Query().Get("year")
 		var movies []*models.Movie
 		var err error
-		if genreID == "" {
-			movies, err = service.Movies.FindAll(ctx)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-		} else {
+		if len(genreID) > 0 {
 			_, err := strconv.Atoi(genreID)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
@@ -57,10 +52,29 @@ func (service *Service) FindMovies() http.HandlerFunc {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
+		} else if len(releaseYear) > 0 {
+			_, err := strconv.Atoi(releaseYear)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			}
+			movies, err = service.Movies.FindByYear(ctx, releaseYear)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+		} else {
+			movies, err = service.Movies.FindAll(ctx)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
 		}
 		movies, err = service.parseMovieData(movies, ctx)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if movies == nil {
+			http.Error(w, "No results", http.StatusBadRequest)
 			return
 		}
 
