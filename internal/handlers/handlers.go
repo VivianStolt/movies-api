@@ -12,6 +12,7 @@ func Routes(service *service.Service) http.Handler {
 	mux.HandleFunc("POST /api/movies/", service.CreateMovie())
 	mux.HandleFunc("GET /api/movies/{id}/", service.FindMoviesByID())
 	mux.HandleFunc("DELETE /api/movies/{id}/", service.DeleteMovie())
+	mux.HandleFunc("GET /api/movies/{id}/actors", service.FindActorsByMovieID())
 	// --- actors ---
 	mux.HandleFunc("GET /api/actors/", service.FindAllActors())
 	mux.HandleFunc("POST /api/actors/", service.CreateActor())
@@ -23,6 +24,5 @@ func Routes(service *service.Service) http.Handler {
 	mux.HandleFunc("GET /api/genres/{id}/", service.FindGenreByID())
 	mux.HandleFunc("DELETE /api/genres/{id}/", service.DeleteGenre())
 	mux.HandleFunc("PATCH /api/genres/{id}/", service.UpdateGenre())
-	//mux.HandleFunc("GET /api/movie/{id}/actors", service.FindActorsByMovieID())
 	return mux
 }
