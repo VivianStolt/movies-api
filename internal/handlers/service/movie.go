@@ -39,13 +39,8 @@ func (service *Service) FindMovies() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		genreID := r.URL.Query().Get("genre")
-		allGenres, err := service.Genres.FindAll(ctx)
-		allActors, err := service.Actors.FindAll(ctx)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
 		var movies []*models.Movie
+		var err error
 		if genreID == "" {
 			movies, err = service.Movies.FindAll(ctx)
 			if err != nil {
@@ -63,7 +58,7 @@ func (service *Service) FindMovies() http.HandlerFunc {
 				return
 			}
 		}
-		movies, err = parseMovieData(movies, allGenres, allActors)
+		movies, err = service.parseMovieData(movies, ctx)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
@@ -102,8 +97,61 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 	}
 }
 
-func parseMovieData(movies []*models.Movie, allGenres []models.Genre, allActors []models.Actor) ([]*models.Movie, error) {
+func (service *Service) FindMoviesByID() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		_, err := strconv.Atoi(id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 
+		ctx := r.Context()
+		movie, err := service.Movies.FindByID(ctx, id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		movies := []*models.Movie{&movie}
+
+		movies, err = service.parseMovieData(movies, ctx)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		json.NewEncoder(w).Encode(movies)
+	}
+}
+
+func (service *Service) DeleteMovie() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		force := r.URL.Query().Get("force") == "true"
+		ctx := r.Context()
+		if err := service.Movies.Delete(ctx, id, force); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (service *Service) parseMovieData(movies []*models.Movie, ctx context.Context) ([]*models.Movie, error) {
+	allGenres, err := service.Genres.FindAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	allActors, err := service.Actors.FindAll(ctx)
+	if err != nil {
+		return nil, err
+	}
 	genreMap := make(map[int]models.Genre)
 	for _, g := range allGenres {
 		genreMap[g.ID] = g
@@ -163,8 +211,6 @@ func parseMovieData(movies []*models.Movie, allGenres []models.Genre, allActors 
 		}
 		movies[i].Actors = movieActors
 	}
-
-
 
 	return movies, nil
 }
