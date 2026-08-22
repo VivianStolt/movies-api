@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"movies-API/internal/constants"
 	"movies-API/internal/models"
+	"movies-API/internal/errors"
 )
 
 type GenreRepository struct {
@@ -38,7 +39,11 @@ func (repository *GenreRepository) FindByID(ctx context.Context, id string) (mod
 	var modelGenre models.Genre
 	err := repository.DB.QueryRowContext(ctx, constants.FindGenreByID, id).Scan(&modelGenre.ID, &modelGenre.Name)
 	if err != nil {
+		if err == sql.ErrNoRows{
+		return models.Genre{}, customerrors.ErrNotFound()
+		} else {
 		return models.Genre{}, err
+		}
 	}
 	return modelGenre, nil
 }
