@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 	"movies-API/internal/constants"
+	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
-	"movies-API/internal/errors"
 )
 
 type GenreRepository struct {
@@ -39,10 +39,10 @@ func (repository *GenreRepository) FindByID(ctx context.Context, id string) (mod
 	var modelGenre models.Genre
 	err := repository.DB.QueryRowContext(ctx, constants.FindGenreByID, id).Scan(&modelGenre.ID, &modelGenre.Name)
 	if err != nil {
-		if err == sql.ErrNoRows{
-		return models.Genre{}, customerrors.ErrNotFound()
+		if err == sql.ErrNoRows {
+			return models.Genre{}, customerrors.ErrNotFound()
 		} else {
-		return models.Genre{}, err
+			return models.Genre{}, err
 		}
 	}
 	return modelGenre, nil
@@ -84,8 +84,9 @@ func (repository *GenreRepository) Delete(ctx context.Context, id string, force 
 			return err
 		}
 	} else {
+		var genreName sql.NullString
 		var moviesString sql.NullString
-		err := repository.DB.QueryRowContext(ctx, constants.MovieIDsByGenre, id).Scan(&moviesString)
+		err := repository.DB.QueryRowContext(ctx, constants.MovieIDsByGenre, id).Scan(&genreName, &moviesString)
 		if err != nil {
 			return err
 		}
@@ -95,7 +96,7 @@ func (repository *GenreRepository) Delete(ctx context.Context, id string, force 
 				return err
 			}
 		} else {
-			return fmt.Errorf("Genre has connections with these movies: %s", moviesString.String)
+			return fmt.Errorf("Cannot delete genre '%s' because it has %s associated movies", genreName.String, moviesString.String)
 		}
 	}
 	return nil
