@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"movies-API/internal/models"
 	"net/http"
+	"movies-API/internal/errors"
+	"errors"
+
 )
 
 func (service *Service) ValidateNewGenre(ctx context.Context, genre models.Genre) (int, error) {
@@ -74,8 +77,14 @@ func (service *Service) FindGenreByID() http.HandlerFunc {
 		ctx := r.Context()
 		genre, err := service.Genres.FindByID(ctx, id)
 		if err != nil {
+			//checkError := customerrors.ErrNotFound()
+			if errors.Is(err, customerrors.ErrNotFound()) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+			} else {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
+			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")
