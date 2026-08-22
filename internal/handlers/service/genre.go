@@ -77,7 +77,6 @@ func (service *Service) FindGenreByID() http.HandlerFunc {
 		ctx := r.Context()
 		genre, err := service.Genres.FindByID(ctx, id)
 		if err != nil {
-			//checkError := customerrors.ErrNotFound()
 			if errors.Is(err, customerrors.ErrNotFound()) {
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
