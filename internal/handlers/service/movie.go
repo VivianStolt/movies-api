@@ -101,6 +101,23 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 	}
 }
 
+func (service *Service) FindMoviesByID() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		ctx := r.Context()
+		movie, err := service.Movies.FindByID(ctx, id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		json.NewEncoder(w).Encode(movie)
+	}
+}
+
 func parseMovieData(movies []*models.Movie, allGenres []models.Genre) ([]*models.Movie, error) {
 
 	genreMap := make(map[int]models.Genre)
