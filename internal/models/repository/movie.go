@@ -35,6 +35,19 @@ func (repository *MovieRepository) Exists(ctx context.Context, name string, quer
 	return count > 0, nil
 }
 
+// func (repository *MovieRepository) FindByID(ctx context.Context, id string) (models.Movie, error) {
+// 	var modelMovie models.Movie
+// 	var genreString sql.NullString
+// 	var actorString sql.NullString
+// 	err := repository.DB.QueryRowContext(ctx, constants.FindMovieByID, id).Scan(&modelMovie.ID, &modelMovie.Title, &modelMovie.ReleaseYear, &modelMovie.Duration, &genreString, &actorString)
+// 	if err != nil {
+// 		return models.Movie{}, err
+// 	}
+// 	modelMovie.GenreIDs = genreString.String
+// 	//modelMovie.ActorsIDs = actorString.String
+// 	return modelMovie, nil
+// }
+
 func (repository *MovieRepository) FindAll(ctx context.Context) ([]*models.Movie, error) {
 	rows, err := repository.DB.QueryContext(ctx, constants.AllMovies)
 	if err != nil {
