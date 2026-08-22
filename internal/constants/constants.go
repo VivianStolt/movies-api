@@ -37,6 +37,12 @@ const DeleteActor = `DELETE FROM Actor WHERE id=?;`
 
 const FindActorByID = `SELECT * FROM Actor WHERE id=?;`
 
+const MovieIDsByActor = `SELECT group_concat(am.movie_id)
+							FROM Actor a LEFT JOIN Actor_Movie am
+							ON a.id=am.actor_id
+							WHERE a.id = ?
+							GROUP BY a.id;`
+
 // -- Genre --
 
 const AllGenres = `SELECT * FROM Genre ORDER BY id DESC;`
