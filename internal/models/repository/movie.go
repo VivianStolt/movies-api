@@ -21,6 +21,7 @@ type IMovieRepository interface {
 	Create(ctx context.Context, movie models.Movie) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	FindByGenre(ctx context.Context, genreID string) ([]*models.Movie, error)
+	Delete(ctx context.Context, id string, force bool) error
 }
 
 func NewMovieRepository(db *sql.DB) *MovieRepository {
@@ -138,4 +139,38 @@ func (repository *MovieRepository) FindByGenre(ctx context.Context, genreID stri
 		return nil, err
 	}
 	return moviesByGenre, nil
+}
+
+func (repository *MovieRepository) Delete(ctx context.Context, id string, force bool) error {
+	if force {
+		_, err := repository.DB.ExecContext(ctx, constants.DeleteMovieByID, id)
+		if err != nil {
+			return err
+		}
+	} else {
+		var movieTitle sql.NullString
+		var genresString sql.NullString
+		var actorsString sql.NullString
+		err := repository.DB.QueryRowContext(ctx, constants.ActorAndGenreIDsByMovie, id).Scan(&movieTitle, &genresString, &actorsString)
+		if err != nil {
+			return err
+		}
+		if !genresString.Valid && !actorsString.Valid {
+			_, err := repository.DB.ExecContext(ctx, constants.DeleteMovieByID, id)
+			if err != nil {
+				return err
+			}
+		} else {
+			var message strings.Builder
+			if genresString.Valid && actorsString.Valid {
+				message.WriteString(fmt.Sprintf("Cannot delete movie '%s' because it has %s associated genres and %s associated actors", movieTitle.String, genresString.String, actorsString.String))
+			} else if genresString.Valid {
+				message.WriteString(fmt.Sprintf("Cannot delete movie '%s' because it has %s associated genres", movieTitle.String, genresString.String))
+			} else if actorsString.Valid {
+				message.WriteString(fmt.Sprintf("Cannot delete movie '%s' because it has %s associated actors", movieTitle.String, actorsString.String))
+			}
+			return fmt.Errorf(message.String())
+		}
+	}
+	return nil
 }
