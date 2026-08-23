@@ -8,6 +8,7 @@ type Movie struct {
 	Actors      []Actor `json:"Actors"`
 	Genres      []Genre `json:"Genres"`
 	GenreIDs    string  `json:"-"`
+	ActorIDs    string  `json:"-"`
 }
 
 type Actor struct {

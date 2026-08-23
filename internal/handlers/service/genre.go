@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
 	"net/http"
 )
@@ -27,7 +29,12 @@ func (service *Service) ValidateNewGenre(ctx context.Context, genre models.Genre
 func (service *Service) FindAllGenres() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		genres, err := service.Genres.FindAll(ctx)
+		pagination, err := pagination(w, r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		genres, err := service.Genres.FindAll(ctx, pagination)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -74,13 +81,50 @@ func (service *Service) FindGenreByID() http.HandlerFunc {
 		ctx := r.Context()
 		genre, err := service.Genres.FindByID(ctx, id)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
+			if errors.Is(err, customerrors.ErrNotFound()) {
+				http.Error(w, err.Error(), http.StatusNotFound)
+				return
+			} else {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 
 		json.NewEncoder(w).Encode(genre)
+	}
+}
+
+func (service *Service) DeleteGenre() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		force := r.URL.Query().Get("force") == "true"
+		ctx := r.Context()
+		if err := service.Genres.Delete(ctx, id, force); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (service *Service) UpdateGenre() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		var updateGenre models.Genre
+		if err := json.NewDecoder(r.Body).Decode(&updateGenre); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		ctx := r.Context()
+		if err := service.Genres.Update(ctx, id, updateGenre.Name); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusAccepted)
 	}
 }

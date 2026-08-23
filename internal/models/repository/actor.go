@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"movies-API/internal/constants"
 	"movies-API/internal/models"
 	"time"
@@ -13,10 +14,11 @@ type ActorRepository struct {
 }
 
 type IActorRepository interface {
-	FindByID(ctx context.Context, id string) (*[]models.Actor, error)
+	FindByID(ctx context.Context, id string) (models.Actor, error)
 	FindAll(ctx context.Context) ([]models.Actor, error)
 	Create(ctx context.Context, actor models.Actor) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
+	DeleteActor(ctx context.Context, id string, force bool) error
 }
 
 func NewActorRepository(db *sql.DB) *ActorRepository {
@@ -32,8 +34,8 @@ func (repository *ActorRepository) Exists(ctx context.Context, name string, quer
 	return count > 0, nil
 }
 
-func (repository *ActorRepository) FindAll(ctx context.Context) ([]models.Actor, error) {
-	rows, err := repository.DB.QueryContext(ctx, constants.AllActors)
+func (repository *ActorRepository) FindAll(ctx context.Context, pagination string) ([]models.Actor, error) {
+	rows, err := repository.DB.QueryContext(ctx, constants.AllActors+pagination+";")
 	if err != nil {
 		return nil, err
 	}
@@ -64,6 +66,40 @@ func (repository *ActorRepository) Create(ctx context.Context, actor models.Acto
 	_, err := repository.DB.ExecContext(ctx, constants.CreateActor, actor.Name, actor.BirthDate)
 	if err != nil {
 		return err
+	}
+	return nil
+}
+
+func (repository *ActorRepository) FindByID(ctx context.Context, id string) (models.Actor, error) {
+	var modelActor models.Actor
+	err := repository.DB.QueryRowContext(ctx, constants.FindActorByID, id).Scan(&modelActor.ID, &modelActor.Name, &modelActor.BirthDate)
+	if err != nil {
+		return models.Actor{}, err
+	}
+	return modelActor, nil
+}
+
+func (repository *ActorRepository) DeleteActor(ctx context.Context, id string, force bool) error {
+
+	if force {
+		_, err := repository.DB.ExecContext(ctx, constants.DeleteActor, id)
+		if err != nil {
+			return err
+		}
+	} else {
+		var moviesString sql.NullString
+		err := repository.DB.QueryRowContext(ctx, constants.MovieIDsByActor, id).Scan(&moviesString)
+		if err != nil {
+			return err
+		}
+		if !moviesString.Valid {
+			_, err := repository.DB.ExecContext(ctx, constants.DeleteActor, id)
+			if err != nil {
+				return err
+			}
+		} else {
+			return fmt.Errorf("Actor has connections with these movies: %s", moviesString.String)
+		}
 	}
 	return nil
 }
