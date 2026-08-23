@@ -15,7 +15,7 @@ import (
 
 func main() {
 	// connect to the SQLite database
-	db, err := sql.Open("sqlite3", "./movies_database.db?_pragma=foreign_keys(1)")
+	db, err := sql.Open("sqlite3", "./movies_database.db?_foreign_keys=on")
 	if err != nil {
 		fmt.Println(err)
 		return

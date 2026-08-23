@@ -3,7 +3,10 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"movies-API/internal/constants"
+	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
 )
 
@@ -16,6 +19,8 @@ type IGenreRepository interface {
 	FindAll(ctx context.Context) ([]models.Genre, error)
 	Create(ctx context.Context, genre models.Genre) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
+	Delete(ctx context.Context, id string, force bool) error
+	Update(ctx context.Context, id string, name string) error
 }
 
 func NewGenreRepository(db *sql.DB) *GenreRepository {
@@ -35,13 +40,17 @@ func (repository *GenreRepository) FindByID(ctx context.Context, id string) (mod
 	var modelGenre models.Genre
 	err := repository.DB.QueryRowContext(ctx, constants.FindGenreByID, id).Scan(&modelGenre.ID, &modelGenre.Name)
 	if err != nil {
-		return models.Genre{}, err
+		if errors.Is(err, sql.ErrNoRows) {
+			return models.Genre{}, customerrors.ErrNotFound()
+		} else {
+			return models.Genre{}, err
+		}
 	}
 	return modelGenre, nil
 }
 
-func (repository *GenreRepository) FindAll(ctx context.Context) ([]models.Genre, error) {
-	rows, err := repository.DB.QueryContext(ctx, constants.AllGenres)
+func (repository *GenreRepository) FindAll(ctx context.Context, pagination string) ([]models.Genre, error) {
+	rows, err := repository.DB.QueryContext(ctx, constants.AllGenres+pagination+";")
 	if err != nil {
 		return nil, err
 	}
@@ -66,8 +75,35 @@ func (repository *GenreRepository) FindAll(ctx context.Context) ([]models.Genre,
 
 func (repository *GenreRepository) Create(ctx context.Context, genre models.Genre) error {
 	_, err := repository.DB.ExecContext(ctx, constants.CreateGenre, genre.Name)
-	if err != nil {
-		return err
+	return err
+}
+
+func (repository *GenreRepository) Delete(ctx context.Context, id string, force bool) error {
+	if force {
+		_, err := repository.DB.ExecContext(ctx, constants.DeleteGenreByID, id)
+		if err != nil {
+			return err
+		}
+	} else {
+		var genreName sql.NullString
+		var moviesString sql.NullString
+		err := repository.DB.QueryRowContext(ctx, constants.MovieIDsByGenre, id).Scan(&genreName, &moviesString)
+		if err != nil {
+			return err
+		}
+		if !moviesString.Valid {
+			_, err := repository.DB.ExecContext(ctx, constants.DeleteGenreByID, id)
+			if err != nil {
+				return err
+			}
+		} else {
+			return fmt.Errorf("Cannot delete genre '%s' because it has %s associated movies", genreName.String, moviesString.String)
+		}
 	}
 	return nil
+}
+
+func (repository *GenreRepository) Update(ctx context.Context, id string, name string) error {
+	_, err := repository.DB.ExecContext(ctx, constants.UpdateGenreName, name, id)
+	return err
 }
