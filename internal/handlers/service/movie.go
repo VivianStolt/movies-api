@@ -21,7 +21,7 @@ func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie
 	if movie.Duration <= 0 {
 		return http.StatusBadRequest, fmt.Errorf("Duration is required and must be valid")
 	}
-	if len(movie.Genres) <= 0 {
+	if movie.Genres == nil || len(movie.Genres) == 0 {
 		return http.StatusBadRequest, fmt.Errorf("Please add genres for the movie.")
 	}
 	found, err := service.Movies.Exists(ctx, movie.Title, "Movie")
@@ -249,16 +249,16 @@ func (service *Service) FindActorsByMovieID() http.HandlerFunc {
 
 		//movies, err = service.parseMovieData(movies, ctx)
 
-			allActors, err := service.Actors.FindAll(ctx)
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusBadRequest)
-					return
-				}
+		allActors, err := service.Actors.FindAll(ctx)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 
 		actorMap := make(map[int]models.Actor)
-	for _, a := range allActors {
-		actorMap[a.ID] = a
-	}
+		for _, a := range allActors {
+			actorMap[a.ID] = a
+		}
 
 		if movie.ActorIDs == "" {
 			http.Error(w, err.Error(), http.StatusNotFound)
@@ -293,5 +293,23 @@ func (service *Service) FindActorsByMovieID() http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 
 		json.NewEncoder(w).Encode(movie.Actors)
+	}
+}
+
+func (service *Service) UpdateMovie() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		var updateMovie models.Movie
+		if err := json.NewDecoder(r.Body).Decode(&updateMovie); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		ctx := r.Context()
+		if err := service.Movies.Update(ctx, id, updateMovie); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusAccepted)
 	}
 }
