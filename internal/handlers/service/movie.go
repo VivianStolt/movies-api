@@ -228,3 +228,70 @@ func (service *Service) parseMovieData(movies []*models.Movie, ctx context.Conte
 
 	return movies, nil
 }
+
+func (service *Service) FindActorsByMovieID() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		_, err := strconv.Atoi(id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		ctx := r.Context()
+		movie, err := service.Movies.FindByID(ctx, id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		//movies := models.Movie{movie}
+
+		//movies, err = service.parseMovieData(movies, ctx)
+
+			allActors, err := service.Actors.FindAll(ctx)
+				if err != nil {
+					http.Error(w, err.Error(), http.StatusBadRequest)
+					return
+				}
+
+		actorMap := make(map[int]models.Actor)
+	for _, a := range allActors {
+		actorMap[a.ID] = a
+	}
+
+		if movie.ActorIDs == "" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+
+		actorIDsString := strings.Split(movie.ActorIDs, ",")
+		var movieActors []models.Actor
+
+		for _, idString := range actorIDsString {
+			if idString == "" {
+				continue
+			}
+
+			actorID, err := strconv.Atoi(idString)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			if actor, found := actorMap[actorID]; found {
+				movieActors = append(movieActors, actor)
+			}
+		}
+		movie.Actors = movieActors
+
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		json.NewEncoder(w).Encode(movie.Actors)
+	}
+}
