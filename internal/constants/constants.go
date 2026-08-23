@@ -9,16 +9,9 @@ const AllMovies = `SELECT m.*, group_concat(distinct am.actor_id), group_concat(
 					LEFT JOIN Actor_Movie am
 					ON m.id=am.movie_id
 					LEFT JOIN Genre_Movie gm
-					ON m.id=gm.movie_id
-					GROUP BY m.id
-					ORDER BY id DESC;`
+					ON m.id=gm.movie_id`
 
-const MoviesByGenre = `SELECT m.*, GROUP_CONCAT(distinct gm.genre_id), GROUP_CONCAT(distinct am.actor_id)
-						FROM Movie m
-						JOIN Genre_Movie gm_filter ON m.id = gm_filter.movie_id AND gm_filter.genre_id = ?
-						LEFT JOIN Genre_Movie gm ON m.id = gm.movie_id
-						LEFT JOIN Actor_Movie am ON m.id = am.movie_id
-						GROUP BY m.id;`
+const GroupMovie = ` GROUP BY m.id ORDER BY id ASC`
 
 const CheckMovieExistsSQL = `SELECT COUNT(id) FROM Movie WHERE title = ?;`
 
@@ -30,7 +23,7 @@ const FindMovieByID = `SELECT m.*, group_concat(distinct am.actor_id), group_con
 						LEFT JOIN Genre_Movie gm ON m.id=gm.movie_id
 						WHERE m.id=?
 						GROUP BY m.id
-						ORDER BY id DESC;`
+						ORDER BY id ASC;`
 
 const DeleteMovieByID = `DELETE FROM Movie WHERE id = ?;`
 
@@ -41,17 +34,9 @@ const ActorAndGenreIDsByMovie = `SELECT m.title, COUNT(distinct gm.genre_id), CO
 									WHERE m.id=?
 									GROUP BY m.id;`
 
-const MoviesByYear = `SELECT m.*, group_concat(distinct gm.genre_id), group_concat(distinct am.actor_id)
-						FROM Movie m
-						LEFT JOIN Genre_Movie gm ON m.id=gm.movie_id
-						LEFT JOIN Actor_Movie am ON m.id=am.movie_id
-						WHERE m.releaseYear=? 
-						GROUP BY m.id
-						ORDER BY id DESC;`
-
 // -- Actor --
 
-const AllActors = `SELECT * FROM Actor ORDER BY id DESC;`
+const AllActors = `SELECT * FROM Actor ORDER BY id ASC`
 
 const CheckActorExistsSQL = `SELECT COUNT(id) FROM Actor WHERE name = ?;`
 
@@ -69,7 +54,7 @@ const MovieIDsByActor = `SELECT group_concat(am.movie_id)
 
 // -- Genre --
 
-const AllGenres = `SELECT * FROM Genre ORDER BY id DESC;`
+const AllGenres = `SELECT * FROM Genre ORDER BY id ASC`
 
 const CheckGenreExistsSQL = `SELECT COUNT(id) FROM Genre WHERE name = ?;`
 

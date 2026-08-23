@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"movies-API/internal/constants"
 	"movies-API/internal/models"
 	"net/http"
 	"strconv"
@@ -38,35 +39,28 @@ func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie
 func (service *Service) FindMovies() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		genreID := r.URL.Query().Get("genre")
-		releaseYear := r.URL.Query().Get("year")
-		var movies []*models.Movie
-		var err error
-		if len(genreID) > 0 {
-			_, err := strconv.Atoi(genreID)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-			}
-			movies, err = service.Movies.FindByGenre(ctx, genreID)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-		} else if len(releaseYear) > 0 {
-			_, err := strconv.Atoi(releaseYear)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-			}
-			movies, err = service.Movies.FindByYear(ctx, releaseYear)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-			}
-		} else {
-			movies, err = service.Movies.FindAll(ctx)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
+		var sqlFilters strings.Builder
+		genreID, err := findByGenre(w, r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		releaseYear, err := findByYear(w, r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		pagination, err := pagination(w, r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		sqlFilters.WriteString(genreID + releaseYear + constants.GroupMovie + pagination)
+
+		movies, err := service.Movies.FindAll(ctx, sqlFilters.String())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
 		}
 		movies, err = service.parseMovieData(movies, ctx)
 		if err != nil {
@@ -80,9 +74,34 @@ func (service *Service) FindMovies() http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-
 		json.NewEncoder(w).Encode(movies)
 	}
+}
+
+func findByGenre(w http.ResponseWriter, r *http.Request) (string, error) {
+	genreID := r.URL.Query().Get("genre")
+	genreFilter := ""
+	if len(genreID) > 0 {
+		id, err := strconv.Atoi(genreID)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+		}
+		genreFilter = fmt.Sprintf(" JOIN Genre_Movie gm_filter ON m.id = gm_filter.movie_id AND gm_filter.genre_id =%d", id)
+	}
+	return genreFilter, nil
+}
+
+func findByYear(w http.ResponseWriter, r *http.Request) (string, error) {
+	releaseYear := r.URL.Query().Get("year")
+	yearFilter := ""
+	if len(releaseYear) > 0 {
+		year, err := strconv.Atoi(releaseYear)
+		if err != nil {
+			return "", err
+		}
+		yearFilter = fmt.Sprintf(" WHERE m.releaseYear=%d", year)
+	}
+	return yearFilter, nil
 }
 
 // Adds a new entity value to the database.
@@ -157,12 +176,12 @@ func (service *Service) DeleteMovie() http.HandlerFunc {
 }
 
 func (service *Service) parseMovieData(movies []*models.Movie, ctx context.Context) ([]*models.Movie, error) {
-	allGenres, err := service.Genres.FindAll(ctx)
+	allGenres, err := service.Genres.FindAll(ctx, "")
 	if err != nil {
 		return nil, err
 	}
 
-	allActors, err := service.Actors.FindAll(ctx)
+	allActors, err := service.Actors.FindAll(ctx, "")
 	if err != nil {
 		return nil, err
 	}
@@ -239,6 +258,11 @@ func (service *Service) FindActorsByMovieID() http.HandlerFunc {
 		}
 
 		ctx := r.Context()
+		pagination, err := pagination(w, r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		movie, err := service.Movies.FindByID(ctx, id)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
@@ -249,16 +273,16 @@ func (service *Service) FindActorsByMovieID() http.HandlerFunc {
 
 		//movies, err = service.parseMovieData(movies, ctx)
 
-			allActors, err := service.Actors.FindAll(ctx)
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusBadRequest)
-					return
-				}
+		allActors, err := service.Actors.FindAll(ctx, pagination)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 
 		actorMap := make(map[int]models.Actor)
-	for _, a := range allActors {
-		actorMap[a.ID] = a
-	}
+		for _, a := range allActors {
+			actorMap[a.ID] = a
+		}
 
 		if movie.ActorIDs == "" {
 			http.Error(w, err.Error(), http.StatusNotFound)
