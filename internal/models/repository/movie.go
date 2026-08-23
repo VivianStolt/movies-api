@@ -55,58 +55,6 @@ func (repository *MovieRepository) FindByID(ctx context.Context, id string) (mod
 	return modelMovie, nil
 }
 
-// func (repository *MovieRepository) FindByGenre(ctx context.Context, genreID string, pagination string) ([]*models.Movie, error) {
-// 	rows, err := repository.DB.QueryContext(ctx, constants.MoviesByGenre+pagination+";", genreID)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	defer rows.Close()
-
-// 	var moviesByGenre []*models.Movie
-// 	for rows.Next() {
-// 		var genreString sql.NullString
-// 		var actorString sql.NullString
-// 		movie := &models.Movie{}
-// 		if err := rows.Scan(&movie.ID, &movie.Title, &movie.ReleaseYear, &movie.Duration, &genreString, &actorString); err != nil {
-// 			return nil, err
-// 		}
-// 		movie.GenreIDs = genreString.String
-// 		movie.ActorIDs = actorString.String
-// 		moviesByGenre = append(moviesByGenre, movie)
-// 	}
-
-// 	if err = rows.Err(); err != nil {
-// 		return nil, err
-// 	}
-// 	return moviesByGenre, nil
-// }
-
-// func (repository *MovieRepository) FindByYear(ctx context.Context, releaseYear string, pagination string) ([]*models.Movie, error) {
-// 	rows, err := repository.DB.QueryContext(ctx, constants.MoviesByYear+pagination+";", releaseYear)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	defer rows.Close()
-
-// 	var moviesByYear []*models.Movie
-// 	for rows.Next() {
-// 		var genreString sql.NullString
-// 		var actorString sql.NullString
-// 		movie := &models.Movie{}
-// 		if err := rows.Scan(&movie.ID, &movie.Title, &movie.ReleaseYear, &movie.Duration, &genreString, &actorString); err != nil {
-// 			return nil, err
-// 		}
-// 		movie.GenreIDs = genreString.String
-// 		movie.ActorIDs = actorString.String
-// 		moviesByYear = append(moviesByYear, movie)
-// 	}
-
-// 	if err = rows.Err(); err != nil {
-// 		return nil, err
-// 	}
-// 	return moviesByYear, nil
-// }
-
 func (repository *MovieRepository) FindAll(ctx context.Context, sqlFilters string) ([]*models.Movie, error) {
 	rows, err := repository.DB.QueryContext(ctx, constants.AllMovies+sqlFilters+";")
 	if err != nil {
