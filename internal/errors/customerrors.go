@@ -10,10 +10,10 @@ type CustomError struct {
    Status int
 }
 
-func (c CustomError) Error() string{
+func (c *CustomError) Error() string{
    return fmt.Sprintf("%s - Status Code: %d", c.Err, c.Status)
 }
 
 func ErrNotFound() error {
-	return CustomError{Err: "Error: Not Found", Status: 404}
+	return &CustomError{Err: "Error: Not Found", Status: 404}
 }

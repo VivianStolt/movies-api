@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	customerrors "movies-API/internal/errors"
+	"movies-API/internal/errors"
 	"movies-API/internal/models"
 	"net/http"
 )
@@ -80,9 +80,10 @@ func (service *Service) FindGenreByID() http.HandlerFunc {
 		id := r.PathValue("id")
 		ctx := r.Context()
 		genre, err := service.Genres.FindByID(ctx, id)
+		var ErrCheck *customerrors.CustomError
 		if err != nil {
-			if errors.Is(err, customerrors.ErrNotFound()) {
-				http.Error(w, err.Error(), http.StatusNotFound)
+			if errors.As(err, &ErrCheck) {
+				http.Error(w, err.Error(), ErrCheck.Status)
 				return
 			} else {
 				http.Error(w, err.Error(), http.StatusBadRequest)
