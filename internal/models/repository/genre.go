@@ -8,6 +8,7 @@ import (
 	"movies-API/internal/constants"
 	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
+	"strconv"
 )
 
 type GenreRepository struct {
@@ -37,6 +38,9 @@ func (repository *GenreRepository) Exists(ctx context.Context, name string) (boo
 }
 
 func (repository *GenreRepository) FindByID(ctx context.Context, id string) (models.Genre, error) {
+	if _, err := strconv.Atoi(id); err != nil {
+		return models.Genre{}, customerrors.ErrBadRequest("Genre ID must be a valid number.")
+	}
 	var modelGenre models.Genre
 	err := repository.DB.QueryRowContext(ctx, constants.FindGenreByID, id).Scan(&modelGenre.ID, &modelGenre.Name)
 	if err != nil {
@@ -75,10 +79,16 @@ func (repository *GenreRepository) FindAll(ctx context.Context, pagination strin
 
 func (repository *GenreRepository) Create(ctx context.Context, genre models.Genre) error {
 	_, err := repository.DB.ExecContext(ctx, constants.CreateGenre, genre.Name)
-	return err
+	if err != nil {
+		return customerrors.ErrConflict("Genre could not be created because the name is invalid or already exists.")
+	}
+	return nil
 }
 
 func (repository *GenreRepository) Delete(ctx context.Context, id string, force bool) error {
+	if _, err := strconv.Atoi(id); err != nil {
+		return customerrors.ErrBadRequest("Genre ID must be a valid number.")
+	}
 	if force {
 		_, err := repository.DB.ExecContext(ctx, constants.DeleteGenreByID, id)
 		if err != nil {

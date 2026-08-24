@@ -3,8 +3,10 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"movies-API/internal/constants"
+	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
 	"net/http"
 	"strconv"
@@ -13,6 +15,7 @@ import (
 )
 
 func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie) (int, error) {
+	movie.Title = strings.TrimSpace(movie.Title)
 	if movie.Title == "" {
 		return http.StatusBadRequest, fmt.Errorf("Movie name cannot be empty")
 	}
@@ -24,6 +27,11 @@ func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie
 	}
 	if movie.Genres == nil || len(movie.Genres) == 0 {
 		return http.StatusBadRequest, fmt.Errorf("Please add genres for the movie.")
+	}
+	for _, genre := range movie.Genres {
+		if genre.ID <= 0 {
+			return http.StatusBadRequest, fmt.Errorf("Each movie genre must include a valid ID")
+		}
 	}
 	found, err := service.Movies.Exists(ctx, movie.Title, "Movie")
 	if err != nil {
@@ -79,12 +87,12 @@ func (service *Service) FindMovies() http.HandlerFunc {
 }
 
 func findByGenre(w http.ResponseWriter, r *http.Request) (string, error) {
-	genreID := r.URL.Query().Get("genre")
+	genreID := strings.TrimSpace(r.URL.Query().Get("genre"))
 	genreFilter := ""
-	if len(genreID) > 0 {
+	if genreID != "" {
 		id, err := strconv.Atoi(genreID)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		if err != nil || id <= 0 {
+			return "", fmt.Errorf("genre must be a valid positive integer")
 		}
 		genreFilter = fmt.Sprintf(" JOIN Genre_Movie gm_filter ON m.id = gm_filter.movie_id AND gm_filter.genre_id =%d", id)
 	}
@@ -92,12 +100,12 @@ func findByGenre(w http.ResponseWriter, r *http.Request) (string, error) {
 }
 
 func findByYear(w http.ResponseWriter, r *http.Request) (string, error) {
-	releaseYear := r.URL.Query().Get("year")
+	releaseYear := strings.TrimSpace(r.URL.Query().Get("year"))
 	yearFilter := ""
-	if len(releaseYear) > 0 {
+	if releaseYear != "" {
 		year, err := strconv.Atoi(releaseYear)
-		if err != nil {
-			return "", err
+		if err != nil || year <= 0 {
+			return "", fmt.Errorf("year must be a valid positive integer")
 		}
 		yearFilter = fmt.Sprintf(" WHERE m.releaseYear=%d", year)
 	}
@@ -133,15 +141,19 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 func (service *Service) FindMoviesByID() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
-		_, err := strconv.Atoi(id)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		if _, err := strconv.Atoi(id); err != nil {
+			http.Error(w, "Movie ID must be a valid number.", http.StatusBadRequest)
 			return
 		}
 
 		ctx := r.Context()
 		movie, err := service.Movies.FindByID(ctx, id)
 		if err != nil {
+			var ErrCheck *customerrors.CustomError
+			if errors.As(err, &ErrCheck) {
+				http.Error(w, err.Error(), ErrCheck.Status)
+				return
+			}
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
@@ -164,10 +176,14 @@ func (service *Service) FindMoviesByID() http.HandlerFunc {
 func (service *Service) DeleteMovie() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
+		if _, err := strconv.Atoi(id); err != nil {
+			http.Error(w, "Movie ID must be a valid number.", http.StatusBadRequest)
+			return
+		}
 		force := r.URL.Query().Get("force") == "true"
 		ctx := r.Context()
 		if err := service.Movies.Delete(ctx, id, force); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 
@@ -327,6 +343,26 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 		if err := json.NewDecoder(r.Body).Decode(&updateMovie); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
+		}
+		if updateMovie.Title != "" && strings.TrimSpace(updateMovie.Title) == "" {
+			http.Error(w, "Movie title cannot be empty", http.StatusBadRequest)
+			return
+		}
+		if updateMovie.Duration < 0 {
+			http.Error(w, "Duration must be a positive number", http.StatusBadRequest)
+			return
+		}
+		if updateMovie.ReleaseYear < 0 {
+			http.Error(w, "Release year must be a positive number", http.StatusBadRequest)
+			return
+		}
+		if len(updateMovie.Genres) > 0 {
+			for _, genre := range updateMovie.Genres {
+				if genre.ID <= 0 {
+					http.Error(w, "Each movie genre must include a valid ID", http.StatusBadRequest)
+					return
+				}
+			}
 		}
 		ctx := r.Context()
 		if err := service.Movies.Update(ctx, id, updateMovie); err != nil {
