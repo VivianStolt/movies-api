@@ -76,9 +76,13 @@ const UpdateGenreName = `UPDATE Genre SET name=? WHERE id=?;`
 
 const CreateGenreMovieCon = `INSERT INTO Genre_Movie (genre_id, movie_id) VALUES (?, ?);`
 
+const DeleteGenresFromMovie = `DELETE FROM Genre_Movie WHERE movie_id=?`
+
 // -- Actor_Movie --
 
 const CreateActorMovieCon = `INSERT INTO Actor_Movie (actor_id, movie_id) VALUES (?, ?);`
+
+const DeleteActorsFromMovie = `DELETE FROM Actor_Movie WHERE movie_id=?`
 
 // -- Errors --
 

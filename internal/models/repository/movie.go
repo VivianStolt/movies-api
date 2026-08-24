@@ -7,6 +7,7 @@ import (
 	"movies-API/internal/constants"
 	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
+	"strconv"
 	"strings"
 	// "strings"
 )
@@ -23,6 +24,7 @@ type IMovieRepository interface {
 	Create(ctx context.Context, movie models.Movie) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	Delete(ctx context.Context, id string, force bool) error
+	Update(ctx context.Context, id string, movie models.Movie) error
 }
 
 func NewMovieRepository(db *sql.DB) *MovieRepository {
@@ -97,25 +99,32 @@ func (repository *MovieRepository) Create(ctx context.Context, movie models.Movi
 	}
 	movieID, _ := repMovie.LastInsertId()
 
-	if len(movie.Genres) > 0 {
-		valueStrings := make([]string, 0, len(movie.Genres))
-		valueArgs := make([]any, 0, len(movie.Genres)*2)
-
-		for _, genre := range movie.Genres {
-			valueStrings = append(valueStrings, "(?, ?)")
-			valueArgs = append(valueArgs, movieID, genre.ID)
-		}
-
-		query := fmt.Sprintf("INSERT INTO Genre_Movie (movie_id, genre_id) VALUES %s",
-			strings.Join(valueStrings, ","))
-
-		_, err = tx.ExecContext(ctx, query, valueArgs...)
-		if err != nil {
-			return fmt.Errorf("Insert movie_genre batch: %w", err)
+	if movie.Genres != nil && len(movie.Genres) > 0 {
+		if err := addGenresToMovie(ctx, movie, int(movieID), tx); err != nil {
+			return err
 		}
 	}
 
 	return tx.Commit()
+}
+
+func addGenresToMovie(ctx context.Context, movie models.Movie, movieID int, tx *sql.Tx) error {
+	valueStrings := make([]string, 0, len(movie.Genres))
+	valueArgs := make([]any, 0, len(movie.Genres)*2)
+
+	for _, genre := range movie.Genres {
+		valueStrings = append(valueStrings, "(?, ?)")
+		valueArgs = append(valueArgs, movieID, genre.ID)
+	}
+
+	query := fmt.Sprintf("INSERT INTO Genre_Movie (movie_id, genre_id) VALUES %s",
+		strings.Join(valueStrings, ","))
+
+	_, err := tx.ExecContext(ctx, query, valueArgs...)
+	if err != nil {
+		return fmt.Errorf("Insert movie_genre batch: %w", err)
+	}
+	return nil
 }
 
 func (repository *MovieRepository) Delete(ctx context.Context, id string, force bool) error {
@@ -150,4 +159,80 @@ func (repository *MovieRepository) Delete(ctx context.Context, id string, force 
 		}
 	}
 	return nil
+}
+
+func (repository *MovieRepository) Update(ctx context.Context, id string, movie models.Movie) error {
+	tx, err := repository.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	setParts := make([]string, 0, 3)
+	args := make([]any, 0, 4)
+
+	if len(movie.Title) > 0 {
+		setParts = append(setParts, "title = ?")
+		args = append(args, movie.Title)
+	}
+	if movie.ReleaseYear > 0 {
+		setParts = append(setParts, "releaseYear = ?")
+		args = append(args, movie.ReleaseYear)
+	}
+	if movie.Duration > 0 {
+		setParts = append(setParts, "duration = ?")
+		args = append(args, movie.Duration)
+	}
+
+	if len(setParts) > 0 {
+		query := fmt.Sprintf("UPDATE Movie SET %s WHERE id = ?;", strings.Join(setParts, ", "))
+		args = append(args, id)
+		_, err = tx.ExecContext(ctx, query, args...)
+		if err != nil {
+			return err
+		}
+	}
+
+	if movie.Genres != nil {
+		if len(movie.Genres) == 0 {
+			_, err := tx.ExecContext(ctx, constants.DeleteGenresFromMovie, id)
+			if err != nil {
+				return err
+			}
+		} else {
+			_, err := tx.ExecContext(ctx, constants.DeleteGenresFromMovie, id)
+			if err != nil {
+				return err
+			}
+			movieID, err := strconv.Atoi(id)
+			if err != nil {
+				return err
+			}
+			if err := addGenresToMovie(ctx, movie, movieID, tx); err != nil {
+				return err
+			}
+		}
+	}
+	if movie.Actors != nil {
+		if len(movie.Actors) == 0 {
+			_, err := tx.ExecContext(ctx, constants.DeleteActorsFromMovie, id)
+			if err != nil {
+				return err
+			}
+		} else {
+			_, err := tx.ExecContext(ctx, constants.DeleteActorsFromMovie, id)
+			if err != nil {
+				return err
+			}
+			// movieID, err := strconv.Atoi(id)
+			// if err != nil {
+			// 	return err
+			// }
+			// if err := addActorsToMovie(ctx, movie, movieID, tx); err != nil {
+			// 	return err
+			// }
+			// Joonas do your thing 8)
+		}
+	}
+	return tx.Commit()
 }
