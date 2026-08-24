@@ -149,8 +149,9 @@ func (service *Service) FindMoviesByID() http.HandlerFunc {
 		ctx := r.Context()
 		movie, err := service.Movies.FindByID(ctx, id)
 		if err != nil {
-			if errors.Is(err, customerrors.ErrNotFound()) {
-				http.Error(w, err.Error(), http.StatusNotFound)
+			var ErrCheck *customerrors.CustomError
+			if errors.As(err, &ErrCheck) {
+				http.Error(w, err.Error(), ErrCheck.Status)
 				return
 			}
 			http.Error(w, err.Error(), http.StatusBadRequest)
