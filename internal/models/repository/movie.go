@@ -41,6 +41,9 @@ func (repository *MovieRepository) Exists(ctx context.Context, name string, quer
 }
 
 func (repository *MovieRepository) FindByID(ctx context.Context, id string) (models.Movie, error) {
+	if _, err := strconv.Atoi(id); err != nil {
+		return models.Movie{}, customerrors.ErrBadRequest("Movie ID must be a valid number.")
+	}
 	var modelMovie models.Movie
 	var genreString sql.NullString
 	var actorString sql.NullString
@@ -95,7 +98,7 @@ func (repository *MovieRepository) Create(ctx context.Context, movie models.Movi
 
 	repMovie, err := tx.ExecContext(ctx, constants.CreateMovie, movie.Title, movie.ReleaseYear, movie.Duration)
 	if err != nil {
-		return err
+		return customerrors.ErrConflict("A movie with this title already exists or the provided values are invalid.")
 	}
 	movieID, _ := repMovie.LastInsertId()
 
@@ -122,12 +125,15 @@ func addGenresToMovie(ctx context.Context, movie models.Movie, movieID int, tx *
 
 	_, err := tx.ExecContext(ctx, query, valueArgs...)
 	if err != nil {
-		return fmt.Errorf("Insert movie_genre batch: %w", err)
+		return customerrors.ErrConstraint("One or more genre IDs are invalid for this movie.")
 	}
 	return nil
 }
 
 func (repository *MovieRepository) Delete(ctx context.Context, id string, force bool) error {
+	if _, err := strconv.Atoi(id); err != nil {
+		return customerrors.ErrBadRequest("Movie ID must be a valid number.")
+	}
 	if force {
 		_, err := repository.DB.ExecContext(ctx, constants.DeleteMovieByID, id)
 		if err != nil {
@@ -141,7 +147,7 @@ func (repository *MovieRepository) Delete(ctx context.Context, id string, force 
 		if err != nil {
 			return err
 		}
-		if !genreString.Valid && !actorString.Valid {
+		if !genreString.Valid && !actorString.Valid || genreString.String == "0" && actorString.String == "0" {
 			_, err := repository.DB.ExecContext(ctx, constants.DeleteMovieByID, id)
 			if err != nil {
 				return err
@@ -155,7 +161,7 @@ func (repository *MovieRepository) Delete(ctx context.Context, id string, force 
 			} else if actorString.Valid {
 				message.WriteString(fmt.Sprintf("Cannot delete movie '%s' because it has %s associated actors", movieTitle.String, actorString.String))
 			}
-			return fmt.Errorf(message.String())
+			return customerrors.ErrBadRequest(message.String())
 		}
 	}
 	return nil

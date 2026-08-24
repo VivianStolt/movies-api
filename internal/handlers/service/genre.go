@@ -8,9 +8,12 @@ import (
 	"movies-API/internal/errors"
 	"movies-API/internal/models"
 	"net/http"
+	"strconv"
+	"strings"
 )
 
 func (service *Service) ValidateNewGenre(ctx context.Context, genre models.Genre) (int, error) {
+	genre.Name = strings.TrimSpace(genre.Name)
 	if genre.Name == "" {
 		return http.StatusBadRequest, fmt.Errorf("Genre name cannot be empty")
 	}
@@ -75,9 +78,14 @@ func (service *Service) CreateGenre() http.HandlerFunc {
 	}
 }
 
+// Finds genre by id.
 func (service *Service) FindGenreByID() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
+		if _, err := strconv.Atoi(id); err != nil {
+			http.Error(w, "Genre ID must be a valid number.", http.StatusBadRequest)
+			return
+		}
 		ctx := r.Context()
 		genre, err := service.Genres.FindByID(ctx, id)
 		var ErrCheck *customerrors.CustomError
@@ -101,10 +109,14 @@ func (service *Service) FindGenreByID() http.HandlerFunc {
 func (service *Service) DeleteGenre() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
+		if _, err := strconv.Atoi(id); err != nil {
+			http.Error(w, "Genre ID must be a valid number.", http.StatusBadRequest)
+			return
+		}
 		force := r.URL.Query().Get("force") == "true"
 		ctx := r.Context()
 		if err := service.Genres.Delete(ctx, id, force); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 
@@ -118,6 +130,11 @@ func (service *Service) UpdateGenre() http.HandlerFunc {
 		var updateGenre models.Genre
 		if err := json.NewDecoder(r.Body).Decode(&updateGenre); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		updateGenre.Name = strings.TrimSpace(updateGenre.Name)
+		if updateGenre.Name == "" {
+			http.Error(w, "Genre name cannot be empty", http.StatusBadRequest)
 			return
 		}
 		ctx := r.Context()
