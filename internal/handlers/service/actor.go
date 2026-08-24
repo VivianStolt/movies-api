@@ -23,7 +23,7 @@ func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor
 		return http.StatusBadRequest, fmt.Errorf("Date can't be in the future.")
 	}
 
-	found, err := service.Actors.Exists(ctx, actor.Name, "Actor") 
+	found, err := service.Actors.Exists(ctx, actor.Name, "Actor")
 	if err != nil {
 		return http.StatusBadRequest, err
 	}
@@ -36,8 +36,12 @@ func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor
 func (service *Service) FindAllActors() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-
-		actors, err := service.Actors.FindAll(ctx)
+		pagination, err := pagination(w, r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		actors, err := service.Actors.FindAll(ctx, pagination)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -109,4 +113,3 @@ func (service *Service) DeleteActor() http.HandlerFunc {
 
 	}
 }
-

@@ -3,10 +3,10 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"movies-API/internal/constants"
 	"movies-API/internal/models"
 	"time"
-	"fmt"
 )
 
 type ActorRepository struct {
@@ -34,8 +34,8 @@ func (repository *ActorRepository) Exists(ctx context.Context, name string, quer
 	return count > 0, nil
 }
 
-func (repository *ActorRepository) FindAll(ctx context.Context) ([]models.Actor, error) {
-	rows, err := repository.DB.QueryContext(ctx, constants.AllActors)
+func (repository *ActorRepository) FindAll(ctx context.Context, pagination string) ([]models.Actor, error) {
+	rows, err := repository.DB.QueryContext(ctx, constants.AllActors+pagination+";")
 	if err != nil {
 		return nil, err
 	}
@@ -80,8 +80,8 @@ func (repository *ActorRepository) FindByID(ctx context.Context, id string) (mod
 }
 
 func (repository *ActorRepository) DeleteActor(ctx context.Context, id string, force bool) error {
-	
-	if force{
+
+	if force {
 		_, err := repository.DB.ExecContext(ctx, constants.DeleteActor, id)
 		if err != nil {
 			return err
