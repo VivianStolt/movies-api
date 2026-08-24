@@ -9,6 +9,7 @@ import (
 	"movies-API/internal/handlers/service"
 	"movies-API/internal/models/repository"
 	"net/http"
+	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -35,10 +36,14 @@ func main() {
 	service := service.NewService(movieRepository, actorRepository, genreRepository)
 
 	handler := handlers.Routes(service)
+	caseInsensitive := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.URL.Path = strings.ToLower(r.URL.Path)
+		handler.ServeHTTP(w, r)
+	})
 
 	fmt.Println("Server is running on http://localhost:8080")
 
-	err = http.ListenAndServe(":8080", handler)
+	err = http.ListenAndServe(":8080", caseInsensitive)
 	if err != nil {
 		log.Fatal(err)
 	}
