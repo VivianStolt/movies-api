@@ -19,6 +19,7 @@ func Routes(service *service.Service) http.Handler {
 	mux.HandleFunc("POST /api/actors/", service.CreateActor())
 	mux.HandleFunc("GET /api/actors/{id}/", service.FindActorByID())
 	mux.HandleFunc("DELETE /api/actors/{id}/", service.DeleteActor())
+	//mux.HandleFunc("GET /api/actors", service.FindActorByName())
 	// --- genres ---
 	mux.HandleFunc("GET /api/genres/", service.FindAllGenres())
 	mux.HandleFunc("POST /api/genres/", service.CreateGenre())
