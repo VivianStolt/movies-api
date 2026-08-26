@@ -136,7 +136,7 @@ func addGenresToMovie(ctx context.Context, movie models.Movie, movieID int, tx *
 	return nil
 }
 
-//ADD ACTORS TO MOVIE
+// ADD ACTORS TO MOVIE
 func addActorsToMovie(ctx context.Context, movie models.Movie, movieID int, tx *sql.Tx) error {
 	valueStrings := make([]string, 0, len(movie.Actors))
 	valueArgs := make([]any, 0, len(movie.Actors)*2)
@@ -256,14 +256,14 @@ func (repository *MovieRepository) Update(ctx context.Context, id string, movie 
 			if err != nil {
 				return err
 			}
-			// movieID, err := strconv.Atoi(id)
-			// if err != nil {
-			// 	return err
-			// }
-			// if err := addActorsToMovie(ctx, movie, movieID, tx); err != nil {
-			// 	return err
-			// }
-			// Joonas do your thing 8) :D
+			movieID, err := strconv.Atoi(id)
+			if err != nil {
+				return err
+			}
+			if err := addActorsToMovie(ctx, movie, movieID, tx); err != nil {
+				return err
+			}
+
 		}
 	}
 	return tx.Commit()
