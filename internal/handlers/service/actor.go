@@ -113,6 +113,8 @@ func (service *Service) FindActorByID() http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		parsedBD, err := time.Parse(time.RFC3339, actor.BirthDate)
+		actor.BirthDate = parsedBD.Format(constants.FORMAT)
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
