@@ -97,6 +97,8 @@
   - Modify details: name, birthDate, associated movies
   - Remove an actor
 
+
+
 # CURRENT TABLES AND THEIR SCHEMA
 ## Genre
 
@@ -125,3 +127,15 @@ CREATE TABLE Actor (
 ## JoinTable Many-to-Many Movie-Actor
 
 ## JoinTable Many-to-Many Movie-Genre
+
+Movie
+adding movie
+adding spesific actors
+
+Actor
+filter actors by name
+fetch all movies where actor has been
+modify an existing actor's details (including their name, birth date, and associated movies)
+
+EXTRA
+Basic search for movie names
