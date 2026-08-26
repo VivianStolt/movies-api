@@ -22,6 +22,7 @@ type IActorRepository interface {
 	Create(ctx context.Context, actor models.Actor) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	DeleteActor(ctx context.Context, id string, force bool) error
+	Update(ctx context.Context, id string, actor models.Movie) error
 }
 
 func NewActorRepository(db *sql.DB) *ActorRepository {
@@ -80,6 +81,7 @@ func (repository *ActorRepository) FindByID(ctx context.Context, id string) (mod
 	if err != nil {
 		return models.Actor{}, err
 	}
+	modelActor.BirthDate = parsedBD.Format(constants.FORMAT)
 	return modelActor, nil
 }
 
@@ -119,4 +121,34 @@ func (repository *ActorRepository) DeleteActor(ctx context.Context, id string, f
 		}
 	}
 	return nil
+}
+
+func (repository *ActorRepository) Update(ctx context.Context, id string, movie models.Movie) error {
+	tx, err := repository.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	setParts := make([]string, 0, 3)
+	args := make([]any, 0, 4)
+
+	if len(actor.Name) > 0 {
+		setParts = append(setParts, "name = ?")
+		args = append(args, actor.Name)
+	}
+	if actor.BirthDate > 0 {
+		setParts = append(setParts, "birthDate = ?")
+		args = append(args, actor.BirthDate)
+	}
+
+	if len(setParts) > 0 {
+		query := fmt.Sprintf("UPDATE Movie SET %s WHERE id = ?;", strings.Join(setParts, ", "))
+		args = append(args, id)
+		_, err = tx.ExecContext(ctx, query, args...)
+		if err != nil {
+			return err
+		}
+	}
+
 }
