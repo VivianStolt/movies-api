@@ -1,5 +1,41 @@
 # movies-api
 
+## Project overview
+
+Movies-API is a API server to handle a database of movies, actors and genres
+
+## Setup instructions
+
+Install sqlite3
+
+go run .
+
+## Usage guide
+
+CRUD Operations:
+
+# Movie
+GET
+POST
+PATCH
+DELETE
+# Actor
+
+# Genre
+
+- Force deleting actor removes it from associated movies and deletes actor
+- Movies can be filtered by ReleaseYear
+  - GET /api/movies?year={releaseYear}
+- Actor service has a function to get all the movies actor has appeared in
+  - GET /api/movies?actor={actorId}
+- Movie service has a function to get all the actors in a specific movie
+  - GET /api/movies/{movieId}/actors
+- movie service has a function to get all movies in a specific genre
+  - GET /api/movies?genre={genreId}
+
+
+## PROJECT NOTES
+
 ## TO-DO General Concepts
 
 - Many-to-Many SQL join tables
@@ -92,10 +128,12 @@
   - ~~Adding new actors with name and birthDate~~
   - ~~Retrieve all actors~~
   - Get specific actor by ID
-  - Filter actors by Name
-    - GET /api/actors?name={name}:
+  -~~ Filter actors by Name~~
+    - ~~GET /api/actors?name={name}:~~
   - Modify details: name, birthDate, associated movies
-  - Remove an actor
+  - ~~Remove an actor~~
+
+
 
 # CURRENT TABLES AND THEIR SCHEMA
 ## Genre
@@ -125,3 +163,15 @@ CREATE TABLE Actor (
 ## JoinTable Many-to-Many Movie-Actor
 
 ## JoinTable Many-to-Many Movie-Genre
+
+Movie
+~~adding movie~~
+~~adding spesific actors~~
+
+Actor
+~~filter actors by name~~
+~~fetch all movies where actor has been~~
+modify an existing actor's details (including their name, birth date, and associated movies)
+
+EXTRA
+Basic search for movie names

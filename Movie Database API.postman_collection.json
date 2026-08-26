@@ -1,0 +1,441 @@
+{
+  "info": {
+    "_postman_id": "1ed9350e-ed9a-4f61-bf5c-aa2e7bc052d2",
+    "name": "Movie Database API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "57266763",
+    "_collection_link": "https://go.postman.co/collection/57266763-1ed9350e-ed9a-4f61-bf5c-aa2e7bc052d2?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "List All Movies",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/movies",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "movies"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "List All Actors",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/api/actors",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "actors"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "List All Genres",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/api/genres",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "genres"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Movie with ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/api/movies/1",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "movies",
+            "1"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Genre with ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/api/movies/1",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "movies",
+            "1"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Actor with ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/api/actors/1",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "actors",
+            "1"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Post Actor",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"Name\": \"Bernardo DiCaprio\",\n    \"BirthDate\": \"1944-11-11\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/actors",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "actors"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Post Movie",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "    {\n        \"Title\": \"Inception 2: Electric Boogaloo\",\n        \"ReleaseYear\": 2011,\n        \"Duration\": 158,\n        \"Actors\": [\n            {\n                \"ID\": 1,\n                \"Name\": \"Leonardo DiCaprio\",\n                \"BirthDate\": \"1974-11-11\"\n            }\n        ],\n        \"Genres\": [\n            {\n                \"ID\": 4,\n                \"Name\": \"Sci-Fi\"\n            },\n            {\n                \"ID\": 5,\n                \"Name\": \"Thriller\"\n            },\n            {\n                \"ID\": 10,\n                \"Name\": \"Fantasy\"\n            }\n        ]\n    }",
+          "options": {
+            "raw": {
+              "language": "text"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/movies/",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "movies",
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Post Genre",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/api/genres",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "genres"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Patch Genre",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"Name\": \"Super Duper Hyper Action\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/genres/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "genres",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Patch Actor",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"Name\": \"Billy Bob Thornton\",\n    \"BirthDate\": \"1954-01-11\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/actors/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "actors",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Patch Movie",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n        \"Title\": \"Inception 1.5 Remastered\",\n        \"ReleaseYear\": 2015,\n        \"Duration\": 148,\n        \"Actors\": [\n            {\n                \"ID\": 1,\n                \"Name\": \"Leonardo DiCaprio\",\n                \"BirthDate\": \"1974-11-11\"\n            }\n        ],\n        \"Genres\": [\n            {\n                \"ID\": 6,\n                \"Name\": \"Horror\"\n            },\n            {\n                \"ID\": 10,\n                \"Name\": \"Fantasy\"\n            }\n        ]\n    }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/movies/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "movies",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Delete Movie",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n        \"Title\": \"Inception 1.5 Remastered\",\n        \"ReleaseYear\": 2015,\n        \"Duration\": 148,\n        \"Actors\": [\n            {\n                \"ID\": 1,\n                \"Name\": \"Leonardo DiCaprio\",\n                \"BirthDate\": \"1974-11-11\"\n            }\n        ],\n        \"Genres\": [\n            {\n                \"ID\": 6,\n                \"Name\": \"Horror\"\n            },\n            {\n                \"ID\": 10,\n                \"Name\": \"Fantasy\"\n            }\n        ]\n    }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/movies/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "movies",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Delete Actor",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n        \"Title\": \"Inception 1.5 Remastered\",\n        \"ReleaseYear\": 2015,\n        \"Duration\": 148,\n        \"Actors\": [\n            {\n                \"ID\": 1,\n                \"Name\": \"Leonardo DiCaprio\",\n                \"BirthDate\": \"1974-11-11\"\n            }\n        ],\n        \"Genres\": [\n            {\n                \"ID\": 6,\n                \"Name\": \"Horror\"\n            },\n            {\n                \"ID\": 10,\n                \"Name\": \"Fantasy\"\n            }\n        ]\n    }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/actors/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "actors",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Delete Genre",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n        \"Title\": \"Inception 1.5 Remastered\",\n        \"ReleaseYear\": 2015,\n        \"Duration\": 148,\n        \"Actors\": [\n            {\n                \"ID\": 1,\n                \"Name\": \"Leonardo DiCaprio\",\n                \"BirthDate\": \"1974-11-11\"\n            }\n        ],\n        \"Genres\": [\n            {\n                \"ID\": 6,\n                \"Name\": \"Horror\"\n            },\n            {\n                \"ID\": 10,\n                \"Name\": \"Fantasy\"\n            }\n        ]\n    }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/genres/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "genres",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Force Delete Movie",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n        \"Title\": \"Inception 1.5 Remastered\",\n        \"ReleaseYear\": 2015,\n        \"Duration\": 148,\n        \"Actors\": [\n            {\n                \"ID\": 1,\n                \"Name\": \"Leonardo DiCaprio\",\n                \"BirthDate\": \"1974-11-11\"\n            }\n        ],\n        \"Genres\": [\n            {\n                \"ID\": 6,\n                \"Name\": \"Horror\"\n            },\n            {\n                \"ID\": 10,\n                \"Name\": \"Fantasy\"\n            }\n        ]\n    }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/movies/2?force=true",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "movies",
+            "2"
+          ],
+          "query": [
+            {
+              "key": "force",
+              "value": "true"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

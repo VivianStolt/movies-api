@@ -108,6 +108,12 @@ func (repository *MovieRepository) Create(ctx context.Context, movie models.Movi
 		}
 	}
 
+	if movie.Actors != nil && len(movie.Actors) > 0 {
+		if err := addActorsToMovie(ctx, movie, int(movieID), tx); err != nil {
+			return err
+		}
+	}
+
 	return tx.Commit()
 }
 
@@ -126,6 +132,26 @@ func addGenresToMovie(ctx context.Context, movie models.Movie, movieID int, tx *
 	_, err := tx.ExecContext(ctx, query, valueArgs...)
 	if err != nil {
 		return customerrors.ErrConstraint("One or more genre IDs are invalid for this movie.")
+	}
+	return nil
+}
+
+// ADD ACTORS TO MOVIE
+func addActorsToMovie(ctx context.Context, movie models.Movie, movieID int, tx *sql.Tx) error {
+	valueStrings := make([]string, 0, len(movie.Actors))
+	valueArgs := make([]any, 0, len(movie.Actors)*2)
+
+	for _, actor := range movie.Actors {
+		valueStrings = append(valueStrings, "(?, ?)")
+		valueArgs = append(valueArgs, movieID, actor.ID)
+	}
+
+	query := fmt.Sprintf("INSERT INTO Actor_Movie (movie_id, actor_id) VALUES %s",
+		strings.Join(valueStrings, ","))
+
+	_, err := tx.ExecContext(ctx, query, valueArgs...)
+	if err != nil {
+		return customerrors.ErrConstraint("One or more actors IDs are invalid for this movie.")
 	}
 	return nil
 }
@@ -230,14 +256,14 @@ func (repository *MovieRepository) Update(ctx context.Context, id string, movie 
 			if err != nil {
 				return err
 			}
-			// movieID, err := strconv.Atoi(id)
-			// if err != nil {
-			// 	return err
-			// }
-			// if err := addActorsToMovie(ctx, movie, movieID, tx); err != nil {
-			// 	return err
-			// }
-			// Joonas do your thing 8)
+			movieID, err := strconv.Atoi(id)
+			if err != nil {
+				return err
+			}
+			if err := addActorsToMovie(ctx, movie, movieID, tx); err != nil {
+				return err
+			}
+
 		}
 	}
 	return tx.Commit()

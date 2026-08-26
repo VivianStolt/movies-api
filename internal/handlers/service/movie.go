@@ -48,6 +48,11 @@ func (service *Service) FindMovies() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		var sqlFilters strings.Builder
+		actorID, err := findByActorID(w, r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		genreID, err := findByGenre(w, r)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
@@ -63,7 +68,7 @@ func (service *Service) FindMovies() http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		sqlFilters.WriteString(genreID + releaseYear + constants.GroupMovie + pagination)
+		sqlFilters.WriteString(actorID + genreID + releaseYear + constants.GroupMovie + pagination)
 
 		movies, err := service.Movies.FindAll(ctx, sqlFilters.String())
 		if err != nil {
@@ -84,6 +89,19 @@ func (service *Service) FindMovies() http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(movies)
 	}
+}
+
+func findByActorID(w http.ResponseWriter, r *http.Request) (string, error) {
+	actorID := strings.TrimSpace(r.URL.Query().Get("actor"))
+	actorFilter := ""
+	if actorID != "" {
+		id, err := strconv.Atoi(actorID)
+		if err != nil || id <= 0 {
+			return "", fmt.Errorf("actor must be a valid positive integer")
+		}
+		actorFilter = fmt.Sprintf(" JOIN Actor_Movie am_filter ON m.id = am_filter.movie_id AND am_filter.actor_id =%d", id)
+	}
+	return actorFilter, nil
 }
 
 func findByGenre(w http.ResponseWriter, r *http.Request) (string, error) {
