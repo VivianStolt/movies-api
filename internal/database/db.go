@@ -125,6 +125,16 @@ func insertDataMovies(db *sql.DB) error {
 			('Interstellar', 2014, 169),
 			('Gladiator', 2000, 155),
 			('Parasite', 2019, 132),
+			('Fight Club', 1999, 139),
+			('The Godfather', 1972, 175),
+			('The Prestige', 2006, 130),
+			('The Departed', 2006, 151),
+			('Mad Max: Fury Road', 2015, 120),
+			('La La Land', 2016, 128),
+			('No Country for Old Men', 2007, 122),
+			('The Social Network', 2010, 120),
+			('Django Unchained', 2012, 165),
+			('The Grand Budapest Hotel', 2014, 199),
 			('Whiplash', 2014, 106);`
 	_, err := db.Exec(sql)
 	return err
@@ -141,6 +151,15 @@ func insertDataActors(db *sql.DB) error {
 			('Russell Crowe', '1964-04-07'),
 			('Song Kang-ho', '1967-01-17'),
 			('Miles Teller', '1987-02-20'),
+			('Natalie Portman', '1981-06-09'),
+			('Scarlett Johansson', '1984-11-22'),
+			('Robert Downey Jr.', '1965-04-04'),
+			('Denzel Washington', '1954-12-28'),
+			('Anne Hathaway', '1982-11-12'),
+			('Joaquin Phoenix', '1974-10-28'),
+			('Emma Stone', '1988-11-06'),
+			('Ryan Gosling', '1980-11-12'),
+			('Cate Blanchett', '1969-05-14'),
 			('Cillian Murphy', '1976-05-25');`
 	_, err := db.Exec(sql)
 	return err

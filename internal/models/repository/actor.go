@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"movies-API/internal/constants"
 	"movies-API/internal/models"
+	customerrors "movies-API/internal/errors"
 	"time"
+	"errors"
+	"strings"
 )
 
 type ActorRepository struct {
@@ -15,10 +18,12 @@ type ActorRepository struct {
 
 type IActorRepository interface {
 	FindByID(ctx context.Context, id string) (models.Actor, error)
+	FindByName(ctx context.Context, pagination string, name string) (models.Actor, error)
 	FindAll(ctx context.Context) ([]models.Actor, error)
 	Create(ctx context.Context, actor models.Actor) error
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	DeleteActor(ctx context.Context, id string, force bool) error
+	Update(ctx context.Context, id string, actor models.Movie) error
 }
 
 func NewActorRepository(db *sql.DB) *ActorRepository {
@@ -35,6 +40,7 @@ func (repository *ActorRepository) Exists(ctx context.Context, name string, quer
 }
 
 func (repository *ActorRepository) FindAll(ctx context.Context, pagination string) ([]models.Actor, error) {
+
 	rows, err := repository.DB.QueryContext(ctx, constants.AllActors+pagination+";")
 	if err != nil {
 		return nil, err
@@ -79,6 +85,19 @@ func (repository *ActorRepository) FindByID(ctx context.Context, id string) (mod
 	return modelActor, nil
 }
 
+func (repository *ActorRepository) FindByName(ctx context.Context, name string) (models.Actor, error) {
+	var modelActor models.Actor
+	err := repository.DB.QueryRowContext(ctx, constants.FindActorByName, name).Scan(&modelActor.ID, &modelActor.Name, &modelActor.BirthDate)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+		return models.Actor{}, customerrors.ErrNotFound()
+		} else {
+		return models.Actor{}, err
+		}	
+	}
+	return modelActor, nil
+	}
+
 func (repository *ActorRepository) DeleteActor(ctx context.Context, id string, force bool) error {
 
 	if force {
@@ -102,4 +121,40 @@ func (repository *ActorRepository) DeleteActor(ctx context.Context, id string, f
 		}
 	}
 	return nil
+}
+
+func (repository *ActorRepository) Update(ctx context.Context, id string, actor models.Actor) error {
+	tx, err := repository.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	setParts := make([]string, 0, 3)
+	args := make([]any, 0, 4)
+
+	if len(actor.Name) > 0 {
+		setParts = append(setParts, "name = ?")
+		args = append(args, actor.Name)
+	}
+	date, err := time.Parse(constants.FORMAT, actor.BirthDate)
+	if err != nil {
+		return err
+	}
+	if time.Now().Compare(date) > 0 {
+		setParts = append(setParts, "birthDate = ?")
+		args = append(args, actor.BirthDate)
+	}
+
+	if len(setParts) > 0 {
+		query := fmt.Sprintf("UPDATE Movie SET %s WHERE id = ?;", strings.Join(setParts, ", "))
+		args = append(args, id)
+		_, err = tx.ExecContext(ctx, query, args...)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+
 }
