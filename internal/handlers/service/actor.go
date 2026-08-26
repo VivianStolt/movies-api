@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"movies-API/internal/constants"
 	"movies-API/internal/models"
+	customerrors "movies-API/internal/errors"
+	"errors"
 	"net/http"
 	"time"
 )
@@ -37,20 +39,42 @@ func (service *Service) FindAllActors() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		pagination, err := pagination(w, r)
+		name := r.URL.Query().Get("name")
+		
+		if name == ""{
+		actors, err := service.Actors.FindAll(ctx, pagination)
+		var ErrCheck *customerrors.CustomError
 		if err != nil {
+			if errors.As(err, &ErrCheck) {
+				http.Error(w, err.Error(), ErrCheck.Status)
+				return
+			} else {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
+			}
 		}
-		actors, err := service.Actors.FindAll(ctx, pagination)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(actors)
+		return
+
+		}
+		actors, err := service.Actors.FindByName(ctx, name)
+		var ErrCheck *customerrors.CustomError
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			if errors.As(err, &ErrCheck) {
+				http.Error(w, err.Error(), ErrCheck.Status)
+				return
+			} else {
+			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
+			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-
 		json.NewEncoder(w).Encode(actors)
+		return
 	}
 }
 
@@ -96,6 +120,31 @@ func (service *Service) FindActorByID() http.HandlerFunc {
 		json.NewEncoder(w).Encode(actor)
 	}
 }
+
+// func (service *Service) FindActorByName() http.HandlerFunc {
+// 	return func(w http.ResponseWriter, r *http.Request) {
+// 		name := r.PathValue("some_actors_name")
+// 		ctx := r.Context()
+// 		actor, err := service.Actors.FindByName(ctx, name)
+// 		var ErrCheck *customerrors.CustomError
+		
+// 		if err != nil {
+// 			if errors.As(err, &ErrCheck) {
+// 				http.Error(w, err.Error(), ErrCheck.Status)
+// 				return
+// 			} else {
+// 			http.Error(w, err.Error(), http.StatusBadRequest)
+// 			return
+// 			}
+// 		}
+
+// 		w.Header().Set("Content-Type", "application/json")
+// 		w.WriteHeader(http.StatusOK)
+
+// 		json.NewEncoder(w).Encode(actor)
+	
+// }
+//}
 
 func (service *Service) DeleteActor() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

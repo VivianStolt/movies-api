@@ -46,6 +46,11 @@ const DeleteActor = `DELETE FROM Actor WHERE id=?;`
 
 const FindActorByID = `SELECT * FROM Actor WHERE id=?;`
 
+const FindActorByName = `SELECT * FROM Actor WHERE name LIKE ?;`
+//=LOWER(?) COLLATE NOCASE;`
+
+//WHERE LOWER(COL_NAME) LIKE LOWER('%PriceOrder%')
+
 const MovieIDsByActor = `SELECT group_concat(am.movie_id)
 							FROM Actor a LEFT JOIN Actor_Movie am
 							ON a.id=am.actor_id
