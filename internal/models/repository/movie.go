@@ -21,7 +21,7 @@ type IMovieRepository interface {
 	FindByGenre(ctx context.Context, genreID string) ([]*models.Movie, error)
 	FindByYear(ctx context.Context, releaseYear string) ([]*models.Movie, error)
 	FindAll(ctx context.Context) ([]*models.Movie, error)
-	Create(ctx context.Context, movie models.Movie) error
+	Create(ctx context.Context, movie models.Movie) (int, error)
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	Delete(ctx context.Context, id string, force bool) error
 	Update(ctx context.Context, id string, movie models.Movie) error
@@ -88,33 +88,33 @@ func (repository *MovieRepository) FindAll(ctx context.Context, sqlFilters strin
 	return movies, nil
 }
 
-func (repository *MovieRepository) Create(ctx context.Context, movie models.Movie) error {
+func (repository *MovieRepository) Create(ctx context.Context, movie models.Movie) (int, error) {
 	tx, err := repository.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
 
 	defer tx.Rollback()
 
 	repMovie, err := tx.ExecContext(ctx, constants.CreateMovie, movie.Title, movie.ReleaseYear, movie.Duration)
 	if err != nil {
-		return customerrors.ErrConflict("A movie with this title already exists or the provided values are invalid.")
+		return 0, customerrors.ErrConflict("A movie with this title already exists or the provided values are invalid.")
 	}
 	movieID, _ := repMovie.LastInsertId()
 
 	if movie.Genres != nil && len(movie.Genres) > 0 {
 		if err := addGenresToMovie(ctx, movie, int(movieID), tx); err != nil {
-			return err
+			return 0, err
 		}
 	}
 
 	if movie.Actors != nil && len(movie.Actors) > 0 {
 		if err := addActorsToMovie(ctx, movie, int(movieID), tx); err != nil {
-			return err
+			return 0, err
 		}
 	}
 
-	return tx.Commit()
+	return int(movieID), tx.Commit()
 }
 
 func addGenresToMovie(ctx context.Context, movie models.Movie, movieID int, tx *sql.Tx) error {
@@ -161,9 +161,16 @@ func (repository *MovieRepository) Delete(ctx context.Context, id string, force 
 		return customerrors.ErrBadRequest("Movie ID must be a valid number.")
 	}
 	if force {
-		_, err := repository.DB.ExecContext(ctx, constants.DeleteMovieByID, id)
+		result, err := repository.DB.ExecContext(ctx, constants.DeleteMovieByID, id)
 		if err != nil {
 			return err
+		}
+		affected, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if affected == 0 {
+			return customerrors.ErrNotFound()
 		}
 	} else {
 		var movieTitle sql.NullString
@@ -171,6 +178,9 @@ func (repository *MovieRepository) Delete(ctx context.Context, id string, force 
 		var actorString sql.NullString
 		err := repository.DB.QueryRowContext(ctx, constants.ActorAndGenreIDsByMovie, id).Scan(&movieTitle, &genreString, &actorString)
 		if err != nil {
+			if err == sql.ErrNoRows {
+				return customerrors.ErrNotFound()
+			}
 			return err
 		}
 		if !genreString.Valid && !actorString.Valid || genreString.String == "0" && actorString.String == "0" {

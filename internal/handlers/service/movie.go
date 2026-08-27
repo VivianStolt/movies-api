@@ -87,7 +87,9 @@ func (service *Service) FindMovies() http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(movies)
+		if err := writeResults(w, r, movies); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
 	}
 }
 
@@ -147,12 +149,25 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 			return
 		}
 
-		if err := service.Movies.Create(ctx, newMovie); err != nil {
+		id, err := service.Movies.Create(ctx, newMovie)
+		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
+		created, err := service.Movies.FindByID(ctx, strconv.Itoa(id))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		movie, err := service.parseMovieData([]*models.Movie{&created}, ctx)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
+		json.NewEncoder(w).Encode(movie[0])
 	}
 }
 
@@ -201,7 +216,12 @@ func (service *Service) DeleteMovie() http.HandlerFunc {
 		force := r.URL.Query().Get("force") == "true"
 		ctx := r.Context()
 		if err := service.Movies.Delete(ctx, id, force); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			var customErr *customerrors.CustomError
+			if errors.As(err, &customErr) {
+				http.Error(w, err.Error(), customErr.Status)
+			} else {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			}
 			return
 		}
 
@@ -388,6 +408,18 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 			return
 		}
 
-		w.WriteHeader(http.StatusAccepted)
+		updated, err := service.Movies.FindByID(ctx, id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		updatedData, err := service.parseMovieData([]*models.Movie{&updated}, ctx)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(updatedData[0])
 	}
 }

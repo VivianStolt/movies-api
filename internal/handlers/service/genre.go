@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"movies-API/internal/errors"
+	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
 	"net/http"
 	"strconv"
@@ -45,8 +45,9 @@ func (service *Service) FindAllGenres() http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-
-		json.NewEncoder(w).Encode(genres)
+		if err := writeResults(w, r, genres); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
 
 	}
 }
@@ -69,12 +70,20 @@ func (service *Service) CreateGenre() http.HandlerFunc {
 			return
 		}
 
-		if err := service.Genres.Create(ctx, newGenre); err != nil {
+		id, err := service.Genres.Create(ctx, newGenre)
+		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
+		created, err := service.Genres.FindByID(ctx, strconv.Itoa(id))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
+		json.NewEncoder(w).Encode(created)
 	}
 }
 
@@ -116,7 +125,12 @@ func (service *Service) DeleteGenre() http.HandlerFunc {
 		force := r.URL.Query().Get("force") == "true"
 		ctx := r.Context()
 		if err := service.Genres.Delete(ctx, id, force); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			var customErr *customerrors.CustomError
+			if errors.As(err, &customErr) {
+				http.Error(w, err.Error(), customErr.Status)
+			} else {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			}
 			return
 		}
 
@@ -143,6 +157,13 @@ func (service *Service) UpdateGenre() http.HandlerFunc {
 			return
 		}
 
-		w.WriteHeader(http.StatusAccepted)
+		updated, err := service.Genres.FindByID(ctx, id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(updated)
 	}
 }
