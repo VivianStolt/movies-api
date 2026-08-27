@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 )
 
 func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie) (int, error) {
@@ -19,7 +18,7 @@ func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie
 	if movie.Title == "" {
 		return http.StatusBadRequest, fmt.Errorf("Movie name cannot be empty")
 	}
-	if movie.ReleaseYear <= 1800 || movie.ReleaseYear > time.Now().Year() {
+	if movie.ReleaseYear <= 1800 {
 		return http.StatusBadRequest, fmt.Errorf("Release year is required and must be valid")
 	}
 	if movie.Duration <= 0 {
@@ -33,14 +32,6 @@ func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie
 			return http.StatusBadRequest, fmt.Errorf("Each movie genre must include a valid ID")
 		}
 	}
-	found, err := service.Movies.Exists(ctx, movie.Title, "Movie")
-	if err != nil {
-		return http.StatusBadRequest, err
-	}
-	if found {
-		return http.StatusConflict, fmt.Errorf("Movie already in the database.")
-	}
-
 	return 0, nil
 }
 

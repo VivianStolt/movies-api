@@ -20,7 +20,7 @@ type IActorRepository interface {
 	FindByID(ctx context.Context, id string) (models.Actor, error)
 	FindByName(ctx context.Context, pagination string, name string) (models.Actor, error)
 	FindAll(ctx context.Context) ([]models.Actor, error)
-	Create(ctx context.Context, actor models.Actor) error
+	Create(ctx context.Context, actor models.Actor) (int, error)
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	DeleteActor(ctx context.Context, id string, force bool) error
 	Update(ctx context.Context, id string, actor models.Movie) error
@@ -68,12 +68,32 @@ func (repository *ActorRepository) FindAll(ctx context.Context, pagination strin
 	return actors, nil
 }
 
-func (repository *ActorRepository) Create(ctx context.Context, actor models.Actor) error {
-	_, err := repository.DB.ExecContext(ctx, constants.CreateActor, actor.Name, actor.BirthDate)
+func (repository *ActorRepository) Create(ctx context.Context, actor models.Actor) (int, error) {
+	tx, err := repository.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	return nil
+	defer tx.Rollback()
+
+	result, err := tx.ExecContext(ctx, constants.CreateActor, actor.Name, actor.BirthDate)
+	if err != nil {
+		return 0, err
+	}
+	actorID, err := result.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+
+	for _, movie := range actor.Movies {
+		if movie.ID <= 0 {
+			return 0, customerrors.ErrConstraint("One or more movie IDs are invalid for this actor.")
+		}
+		if _, err := tx.ExecContext(ctx, constants.CreateActorMovieCon, actorID, movie.ID); err != nil {
+			return 0, customerrors.ErrConstraint("One or more movie IDs are invalid for this actor.")
+		}
+	}
+
+	return int(actorID), tx.Commit()
 }
 
 func (repository *ActorRepository) FindByID(ctx context.Context, id string) (models.Actor, error) {
