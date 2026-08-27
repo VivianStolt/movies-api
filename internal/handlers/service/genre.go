@@ -72,7 +72,12 @@ func (service *Service) CreateGenre() http.HandlerFunc {
 
 		id, err := service.Genres.Create(ctx, newGenre)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			var customErr *customerrors.CustomError
+			if errors.As(err, &customErr) {
+				http.Error(w, err.Error(), customErr.Status)
+			} else {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
 			return
 		}
 

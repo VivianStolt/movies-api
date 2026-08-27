@@ -9,6 +9,7 @@ import (
 	customerrors "movies-API/internal/errors"
 	"errors"
 	"net/http"
+	"strconv"
 	"time"
 )
 
@@ -96,11 +97,25 @@ func (service *Service) CreateActor() http.HandlerFunc {
 			return
 		}
 
-		if err := service.Actors.Create(ctx, newActor); err != nil {
+		id, err := service.Actors.Create(ctx, newActor)
+		if err != nil {
+			var customErr *customerrors.CustomError
+			if errors.As(err, &customErr) {
+				http.Error(w, err.Error(), customErr.Status)
+			} else {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+			return
+		}
+
+		created, err := service.Actors.FindByID(ctx, strconv.Itoa(id))
+		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
+		json.NewEncoder(w).Encode(created)
 	}
 }
 
