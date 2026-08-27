@@ -77,12 +77,13 @@ func (repository *GenreRepository) FindAll(ctx context.Context, pagination strin
 	return genres, nil
 }
 
-func (repository *GenreRepository) Create(ctx context.Context, genre models.Genre) error {
-	_, err := repository.DB.ExecContext(ctx, constants.CreateGenre, genre.Name)
+func (repository *GenreRepository) Create(ctx context.Context, genre models.Genre) (int, error) {
+	result, err := repository.DB.ExecContext(ctx, constants.CreateGenre, genre.Name)
 	if err != nil {
-		return customerrors.ErrConflict("Genre could not be created because the name is invalid or already exists.")
+		return 0, customerrors.ErrConflict("Genre could not be created because the name is invalid or already exists.")
 	}
-	return nil
+	id, err := result.LastInsertId()
+	return int(id), err
 }
 
 func (repository *GenreRepository) Delete(ctx context.Context, id string, force bool) error {
@@ -90,21 +91,38 @@ func (repository *GenreRepository) Delete(ctx context.Context, id string, force 
 		return customerrors.ErrBadRequest("Genre ID must be a valid number.")
 	}
 	if force {
-		_, err := repository.DB.ExecContext(ctx, constants.DeleteGenreByID, id)
+		result, err := repository.DB.ExecContext(ctx, constants.DeleteGenreByID, id)
 		if err != nil {
 			return err
+		}
+		affected, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if affected == 0 {
+			return customerrors.ErrNotFound()
 		}
 	} else {
 		var genreName sql.NullString
 		var moviesString sql.NullString
 		err := repository.DB.QueryRowContext(ctx, constants.MovieIDsByGenre, id).Scan(&genreName, &moviesString)
 		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return customerrors.ErrNotFound()
+			}
 			return err
 		}
 		if !moviesString.Valid {
-			_, err := repository.DB.ExecContext(ctx, constants.DeleteGenreByID, id)
+			result, err := repository.DB.ExecContext(ctx, constants.DeleteGenreByID, id)
 			if err != nil {
 				return err
+			}
+			affected, err := result.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if affected == 0 {
+				return customerrors.ErrNotFound()
 			}
 		} else {
 			return fmt.Errorf("Cannot delete genre '%s' because it has %s associated movies", genreName.String, moviesString.String)
