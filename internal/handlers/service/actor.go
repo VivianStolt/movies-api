@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+	"strings"
 )
 
 func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor) (int, error) {
@@ -154,3 +155,28 @@ func (service *Service) DeleteActor() http.HandlerFunc {
 
 	}
 }
+
+func (service *Service) UpdateActor() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		var updateActor models.Actor
+		if err := json.NewDecoder(r.Body).Decode(&updateActor); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+		if updateActor.Name != "" && strings.TrimSpace(updateActor.Name) == "" {
+			http.Error(w, "Actor name cannot be empty", http.StatusBadRequest)
+			return
+		}
+
+		ctx := r.Context()
+		if err := service.Actors.Update(ctx, id, updateActor); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusAccepted)
+	}
+}
+
