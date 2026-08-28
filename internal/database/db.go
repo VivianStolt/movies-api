@@ -221,6 +221,16 @@ func insertActorMovieRelationships(db *sql.DB) error {
 			(8, 9),
 			(9, 10),
 			(9, 3),
+			(10, 4),
+			(11, 1),
+			(12, 17),
+			(13, 11),
+			(14, 12),
+			(15, 13),
+			(16, 14),
+			(17, 19),
+			(18, 18),
+			(19, 16),
 			(9, 4);`
 	_, err := db.Exec(sql)
 	return err
