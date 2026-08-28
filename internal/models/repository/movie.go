@@ -10,6 +10,8 @@ import (
 	"movies-API/internal/models"
 	"strconv"
 	"strings"
+
+	"github.com/mattn/go-sqlite3"
 )
 
 type MovieRepository struct {
@@ -97,8 +99,14 @@ func (repository *MovieRepository) Create(ctx context.Context, movie models.Movi
 	defer tx.Rollback()
 
 	repMovie, err := tx.ExecContext(ctx, constants.CreateMovie, movie.Title, movie.ReleaseYear, movie.Duration)
+	var sqliteErr sqlite3.Error
 	if err != nil {
-		return 0, customerrors.ErrConflict("A movie with this title already exists or the provided values are invalid.")
+		
+		if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
+			return 0, customerrors.ErrConstraint("Error: movie already exists")
+		} else {
+			return 0, err
+		}
 	}
 	movieID, _ := repMovie.LastInsertId()
 

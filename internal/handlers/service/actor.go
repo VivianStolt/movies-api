@@ -72,6 +72,8 @@ func (service *Service) FindAllActors() http.HandlerFunc {
 				return
 			}
 		}
+		parsedBD, err := time.Parse(time.RFC3339, actors.BirthDate)
+		actors.BirthDate = parsedBD.Format(constants.FORMAT)
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -145,7 +147,7 @@ func (service *Service) DeleteActor() http.HandlerFunc {
 		force := r.URL.Query().Get("force") == "true"
 		ctx := r.Context()
 
-		if err := service.Actors.DeleteActor(ctx, id, force); err != nil {
+		if err := service.Actors.Delete(ctx, id, force); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}

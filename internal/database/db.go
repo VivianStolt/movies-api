@@ -46,7 +46,7 @@ func createTableMovie(db *sql.DB) error {
 				title TEXT NOT NULL,
 				releaseYear INTEGER NOT NULL,
 				duration INTEGER NOT NULL,
-				UNIQUE(title, releaseYear)
+				UNIQUE(title, releaseYear, duration)
 			);`
 
 	_, err := db.Exec(sql)

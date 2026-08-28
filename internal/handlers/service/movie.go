@@ -138,6 +138,11 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 
 		id, err := service.Movies.Create(ctx, newMovie)
 		if err != nil {
+			var customErr *customerrors.CustomError
+			if errors.As(err, &customErr) {
+				http.Error(w, err.Error(), customErr.Status)
+				return
+			} else {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -156,6 +161,8 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(movie[0])
 	}
+}
+
 }
 
 func (service *Service) FindMoviesByID() http.HandlerFunc {
