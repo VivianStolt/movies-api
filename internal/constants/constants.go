@@ -28,7 +28,7 @@ const FindMovieByID = `SELECT m.*, group_concat(distinct am.actor_id), group_con
 const DeleteMovieByID = `DELETE FROM Movie WHERE id = ?;`
 
 const ActorAndGenreIDsByMovie = `SELECT m.title, COUNT(distinct gm.genre_id), COUNT(distinct am.actor_id)
-									FROM Movie m 
+									FROM Movie m
 									LEFT JOIN Genre_Movie gm ON m.id=gm.movie_id
 									LEFT JOIN Actor_Movie am ON m.id=am.movie_id
 									WHERE m.id=?
@@ -47,6 +47,7 @@ const DeleteActor = `DELETE FROM Actor WHERE id=?;`
 const FindActorByID = `SELECT * FROM Actor WHERE id=?;`
 
 const FindActorByName = `SELECT * FROM Actor WHERE name LIKE ?;`
+
 //=LOWER(?) COLLATE NOCASE;`
 
 //WHERE LOWER(COL_NAME) LIKE LOWER('%PriceOrder%')
@@ -58,6 +59,8 @@ const MovieIDsByActor = `SELECT group_concat(am.movie_id)
 							GROUP BY a.id;`
 
 // -- Genre --
+
+const FindGenreByName = `SELECT * FROM Genre WHERE name LIKE ?;`
 
 const AllGenres = `SELECT * FROM Genre ORDER BY id ASC`
 

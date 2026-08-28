@@ -191,19 +191,19 @@ func insertMovieGenreConnections(db *sql.DB) error {
 	if count > 0 {
 		return nil
 	}
-	sql := `INSERT OR IGNORE INTO Genre_Movie (movie_id, genre_id)
-				WITH NewGenresTable AS (
-			    SELECT
-			        m.id m_id,
-			        g.id g_id,
-			        ROW_NUMBER() OVER (PARTITION BY m.id ORDER BY RANDOM()) as rn,
-			        ((ABS(RANDOM() + m.id) % 3) + 1) as max_genres
-			    FROM Movie m
-			    CROSS JOIN Genre g
-				)
-				SELECT m_id, g_id
-				FROM NewGenresTable
-				WHERE rn <= max_genres;`
+	sql := `INSERT OR IGNORE INTO Genre_Movie (movie_id, genre_id) VALUES
+		(1, 1), (1, 2),
+		(2, 3), (2, 4),
+		(3, 5), (3, 6),
+		(4, 7), (4, 8),
+		(5, 9), (5, 10),
+		(6, 1), (6, 2),
+		(7, 3), (7, 4),
+		(8, 5), (8, 6),
+		(9, 7), (9, 8),
+		(10, 9), (10, 10),
+		(11, 1), (12, 2), (13, 3), (14, 4), (15, 5),
+		(16, 6), (17, 7), (18, 8), (19, 9), (20, 10);`
 
 	_, err = db.Exec(sql)
 	return err
@@ -221,6 +221,16 @@ func insertActorMovieRelationships(db *sql.DB) error {
 			(8, 9),
 			(9, 10),
 			(9, 3),
+			(10, 4),
+			(11, 1),
+			(12, 17),
+			(13, 11),
+			(14, 12),
+			(15, 13),
+			(16, 14),
+			(17, 19),
+			(18, 18),
+			(19, 16),
 			(9, 4);`
 	_, err := db.Exec(sql)
 	return err
