@@ -23,7 +23,7 @@ type IActorRepository interface {
 	Create(ctx context.Context, actor models.Actor) (int, error)
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	DeleteActor(ctx context.Context, id string, force bool) error
-	Update(ctx context.Context, id string, actor models.Movie) error
+	UpdateActor(ctx context.Context, id string, actor models.Movie) error
 }
 
 func NewActorRepository(db *sql.DB) *ActorRepository {
@@ -141,26 +141,32 @@ func (repository *ActorRepository) Update(ctx context.Context, id string, actor 
 	}
 	defer tx.Rollback()
 
-	setParts := make([]string, 0, 3)
-	args := make([]any, 0, 4)
+	setParts := make([]string, 0, 2)
+	args := make([]any, 0, 3)
 
 	if len(actor.Name) > 0 {
 		setParts = append(setParts, "name = ?")
 		args = append(args, actor.Name)
 	}
+
+	if len(actor.BirthDate) > 0{
 	date, err := time.Parse(constants.FORMAT, actor.BirthDate)
 	if err != nil {
 		return err
 	}
+
 	if time.Now().Compare(date) > 0 {
 		setParts = append(setParts, "birthDate = ?")
 		args = append(args, actor.BirthDate)
 	}
 
+	}
+	
 	if len(setParts) > 0 {
-		query := fmt.Sprintf("UPDATE Movie SET %s WHERE id = ?;", strings.Join(setParts, ", "))
+		query := fmt.Sprintf("UPDATE Actor SET %s WHERE id = ?;", strings.Join(setParts, ", "))
 		args = append(args, id)
-		_, err = tx.ExecContext(ctx, query, args...)
+		_, err = repository.DB.ExecContext(ctx, query, args...)
+		fmt.Println(query, args)
 		if err != nil {
 			return err
 		}
