@@ -10,6 +10,7 @@ import (
 	"movies-API/internal/models/repository"
 	"net/http"
 	"strings"
+	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -36,9 +37,12 @@ func main() {
 	service := service.NewService(movieRepository, actorRepository, genreRepository)
 
 	handler := handlers.Routes(service)
+
+	timeoutHandler := handlers.Timeout(handler, 5*time.Second)
+
 	caseInsensitive := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = strings.ToLower(r.URL.Path)
-		handler.ServeHTTP(w, r)
+		timeoutHandler.ServeHTTP(w, r)
 	})
 
 	fmt.Println("Server is running on http://localhost:8080")
