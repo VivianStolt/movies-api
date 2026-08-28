@@ -93,15 +93,6 @@ func (repository *GenreRepository) Create(ctx context.Context, genre models.Genr
 		return 0, err
 	}
 
-	for _, movie := range genre.Movies {
-		if movie.ID <= 0 {
-			return 0, customerrors.ErrConstraint("One or more movie IDs are invalid for this genre.")
-		}
-		if _, err := tx.ExecContext(ctx, constants.CreateGenreMovieCon, genreID, movie.ID); err != nil {
-			return 0, customerrors.ErrConstraint("One or more movie IDs are invalid for this genre.")
-		}
-	}
-
 	return int(genreID), tx.Commit()
 }
 
