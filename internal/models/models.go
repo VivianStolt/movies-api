@@ -15,11 +15,9 @@ type Actor struct {
 	ID        int    `json:"ID"`
 	Name      string `json:"Name"`
 	BirthDate string `json:"BirthDate"`
-	Movies    []Movie `json:"Movies,omitempty"`
 }
 
 type Genre struct {
 	ID     int     `json:"ID"`
 	Name   string  `json:"Name"`
-	Movies []Movie `json:"Movies,omitempty"`
 }
