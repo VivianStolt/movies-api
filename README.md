@@ -15,11 +15,7 @@ From the repository root:
 go run ./cmd/api
 ```
 
-The server listens on `http://localhost:8080` and creates `movies_database.db` in the current working directory. Run checks with:
-
-```powershell
-go test ./...
-```
+The server listens on `http://localhost:8080` and creates `movies_database.db` in the current working directory. 
 
 ## API endpoints
 
