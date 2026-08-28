@@ -3,13 +3,13 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"movies-API/internal/constants"
 	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
 	"strconv"
 	"strings"
-	// "strings"
 )
 
 type MovieRepository struct {
@@ -21,7 +21,7 @@ type IMovieRepository interface {
 	FindByGenre(ctx context.Context, genreID string) ([]*models.Movie, error)
 	FindByYear(ctx context.Context, releaseYear string) ([]*models.Movie, error)
 	FindAll(ctx context.Context) ([]*models.Movie, error)
-	Create(ctx context.Context, movie models.Movie) error
+	Create(ctx context.Context, movie models.Movie) (int, error)
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	Delete(ctx context.Context, id string, force bool) error
 	Update(ctx context.Context, id string, movie models.Movie) error
@@ -88,33 +88,33 @@ func (repository *MovieRepository) FindAll(ctx context.Context, sqlFilters strin
 	return movies, nil
 }
 
-func (repository *MovieRepository) Create(ctx context.Context, movie models.Movie) error {
+func (repository *MovieRepository) Create(ctx context.Context, movie models.Movie) (int, error) {
 	tx, err := repository.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
 
 	defer tx.Rollback()
 
 	repMovie, err := tx.ExecContext(ctx, constants.CreateMovie, movie.Title, movie.ReleaseYear, movie.Duration)
 	if err != nil {
-		return customerrors.ErrConflict("A movie with this title already exists or the provided values are invalid.")
+		return 0, customerrors.ErrConflict("A movie with this title already exists or the provided values are invalid.")
 	}
 	movieID, _ := repMovie.LastInsertId()
 
-	if movie.Genres != nil && len(movie.Genres) > 0 {
+	if len(movie.Genres) > 0 {
 		if err := addGenresToMovie(ctx, movie, int(movieID), tx); err != nil {
-			return err
+			return 0, err
 		}
 	}
 
-	if movie.Actors != nil && len(movie.Actors) > 0 {
+	if len(movie.Actors) > 0 {
 		if err := addActorsToMovie(ctx, movie, int(movieID), tx); err != nil {
-			return err
+			return 0, err
 		}
 	}
 
-	return tx.Commit()
+	return int(movieID), tx.Commit()
 }
 
 func addGenresToMovie(ctx context.Context, movie models.Movie, movieID int, tx *sql.Tx) error {
@@ -122,8 +122,12 @@ func addGenresToMovie(ctx context.Context, movie models.Movie, movieID int, tx *
 	valueArgs := make([]any, 0, len(movie.Genres)*2)
 
 	for _, genre := range movie.Genres {
+		genreID, err := findOrCreateGenreID(ctx, tx, genre)
+		if err != nil {
+			return err
+		}
 		valueStrings = append(valueStrings, "(?, ?)")
-		valueArgs = append(valueArgs, movieID, genre.ID)
+		valueArgs = append(valueArgs, movieID, genreID)
 	}
 
 	query := fmt.Sprintf("INSERT INTO Genre_Movie (movie_id, genre_id) VALUES %s",
@@ -136,14 +140,43 @@ func addGenresToMovie(ctx context.Context, movie models.Movie, movieID int, tx *
 	return nil
 }
 
+func findOrCreateGenreID(ctx context.Context, tx *sql.Tx, genre models.Genre) (int, error) {
+	if genre.ID > 0 {
+		return genre.ID, nil
+	}
+
+	var existing models.Genre
+	err := tx.QueryRowContext(ctx, constants.FindGenreByName, genre.Name).Scan(&existing.ID, &existing.Name)
+	if err == nil {
+		return existing.ID, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
+	}
+
+	result, err := tx.ExecContext(ctx, constants.CreateGenre, genre.Name)
+	if err != nil {
+		return 0, customerrors.ErrConflict("Genre could not be created because the name is invalid or already exists.")
+	}
+	newID, err := result.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+	return int(newID), nil
+}
+
 // ADD ACTORS TO MOVIE
 func addActorsToMovie(ctx context.Context, movie models.Movie, movieID int, tx *sql.Tx) error {
 	valueStrings := make([]string, 0, len(movie.Actors))
 	valueArgs := make([]any, 0, len(movie.Actors)*2)
 
 	for _, actor := range movie.Actors {
+		actorID, err := findOrCreateActorID(ctx, tx, actor)
+		if err != nil {
+			return err
+		}
 		valueStrings = append(valueStrings, "(?, ?)")
-		valueArgs = append(valueArgs, movieID, actor.ID)
+		valueArgs = append(valueArgs, movieID, actorID)
 	}
 
 	query := fmt.Sprintf("INSERT INTO Actor_Movie (movie_id, actor_id) VALUES %s",
@@ -156,14 +189,46 @@ func addActorsToMovie(ctx context.Context, movie models.Movie, movieID int, tx *
 	return nil
 }
 
+func findOrCreateActorID(ctx context.Context, tx *sql.Tx, actor models.Actor) (int, error) {
+	if actor.ID > 0 {
+		return actor.ID, nil
+	}
+
+	var existing models.Actor
+	err := tx.QueryRowContext(ctx, constants.FindActorByName, actor.Name).Scan(&existing.ID, &existing.Name, &existing.BirthDate)
+	if err == nil {
+		return existing.ID, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
+	}
+
+	result, err := tx.ExecContext(ctx, constants.CreateActor, actor.Name, actor.BirthDate)
+	if err != nil {
+		return 0, customerrors.ErrConflict("Actor could not be created because the name is invalid or already exists.")
+	}
+	newID, err := result.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+	return int(newID), nil
+}
+
 func (repository *MovieRepository) Delete(ctx context.Context, id string, force bool) error {
 	if _, err := strconv.Atoi(id); err != nil {
 		return customerrors.ErrBadRequest("Movie ID must be a valid number.")
 	}
 	if force {
-		_, err := repository.DB.ExecContext(ctx, constants.DeleteMovieByID, id)
+		result, err := repository.DB.ExecContext(ctx, constants.DeleteMovieByID, id)
 		if err != nil {
 			return err
+		}
+		affected, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if affected == 0 {
+			return customerrors.ErrNotFound()
 		}
 	} else {
 		var movieTitle sql.NullString
@@ -171,6 +236,9 @@ func (repository *MovieRepository) Delete(ctx context.Context, id string, force 
 		var actorString sql.NullString
 		err := repository.DB.QueryRowContext(ctx, constants.ActorAndGenreIDsByMovie, id).Scan(&movieTitle, &genreString, &actorString)
 		if err != nil {
+			if err == sql.ErrNoRows {
+				return customerrors.ErrNotFound()
+			}
 			return err
 		}
 		if !genreString.Valid && !actorString.Valid || genreString.String == "0" && actorString.String == "0" {

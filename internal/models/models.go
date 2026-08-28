@@ -18,6 +18,6 @@ type Actor struct {
 }
 
 type Genre struct {
-	ID   int    `json:"ID"`
-	Name string `json:"Name"`
+	ID     int     `json:"ID"`
+	Name   string  `json:"Name"`
 }
