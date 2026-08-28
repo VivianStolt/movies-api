@@ -59,6 +59,8 @@ const MovieIDsByActor = `SELECT group_concat(am.movie_id)
 
 // -- Genre --
 
+const FindActorByName = `SELECT * FROM Genre WHERE name ILIKE ?;`
+
 const AllGenres = `SELECT * FROM Genre ORDER BY id ASC`
 
 const CheckGenreExistsSQL = `SELECT COUNT(id) FROM Genre WHERE name = ?;`
