@@ -24,14 +24,10 @@ func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie
 	if movie.Duration <= 0 {
 		return http.StatusBadRequest, fmt.Errorf("Duration is required and must be valid")
 	}
-	if movie.Genres == nil || len(movie.Genres) == 0 {
+	if len(movie.Genres) == 0 {
 		return http.StatusBadRequest, fmt.Errorf("Please add genres for the movie.")
 	}
-	for _, genre := range movie.Genres {
-		if genre.ID <= 0 {
-			return http.StatusBadRequest, fmt.Errorf("Each movie genre must include a valid ID")
-		}
-	}
+
 	return 0, nil
 }
 
@@ -384,14 +380,6 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 		if updateMovie.ReleaseYear < 0 {
 			http.Error(w, "Release year must be a positive number", http.StatusBadRequest)
 			return
-		}
-		if len(updateMovie.Genres) > 0 {
-			for _, genre := range updateMovie.Genres {
-				if genre.ID <= 0 {
-					http.Error(w, "Each movie genre must include a valid ID", http.StatusBadRequest)
-					return
-				}
-			}
 		}
 		ctx := r.Context()
 		if err := service.Movies.Update(ctx, id, updateMovie); err != nil {

@@ -3,11 +3,11 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"movies-API/internal/constants"
-	"movies-API/internal/models"
 	customerrors "movies-API/internal/errors"
-	"errors"
+	"movies-API/internal/models"
 	"net/http"
 	"strconv"
 	"time"
@@ -41,23 +41,23 @@ func (service *Service) FindAllActors() http.HandlerFunc {
 		ctx := r.Context()
 		pagination, err := pagination(w, r)
 		name := r.URL.Query().Get("name")
-		
-		if name == ""{
-		actors, err := service.Actors.FindAll(ctx, pagination)
-		var ErrCheck *customerrors.CustomError
-		if err != nil {
-			if errors.As(err, &ErrCheck) {
-				http.Error(w, err.Error(), ErrCheck.Status)
-				return
-			} else {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
+
+		if name == "" {
+			actors, err := service.Actors.FindAll(ctx, pagination)
+			var ErrCheck *customerrors.CustomError
+			if err != nil {
+				if errors.As(err, &ErrCheck) {
+					http.Error(w, err.Error(), ErrCheck.Status)
+					return
+				} else {
+					http.Error(w, err.Error(), http.StatusBadRequest)
+					return
+				}
 			}
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(actors)
-		return
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			json.NewEncoder(w).Encode(actors)
+			return
 
 		}
 		actors, err := service.Actors.FindByName(ctx, name)
@@ -67,8 +67,8 @@ func (service *Service) FindAllActors() http.HandlerFunc {
 				http.Error(w, err.Error(), ErrCheck.Status)
 				return
 			} else {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
 			}
 		}
 
@@ -137,31 +137,6 @@ func (service *Service) FindActorByID() http.HandlerFunc {
 		json.NewEncoder(w).Encode(actor)
 	}
 }
-
-// func (service *Service) FindActorByName() http.HandlerFunc {
-// 	return func(w http.ResponseWriter, r *http.Request) {
-// 		name := r.PathValue("some_actors_name")
-// 		ctx := r.Context()
-// 		actor, err := service.Actors.FindByName(ctx, name)
-// 		var ErrCheck *customerrors.CustomError
-		
-// 		if err != nil {
-// 			if errors.As(err, &ErrCheck) {
-// 				http.Error(w, err.Error(), ErrCheck.Status)
-// 				return
-// 			} else {
-// 			http.Error(w, err.Error(), http.StatusBadRequest)
-// 			return
-// 			}
-// 		}
-
-// 		w.Header().Set("Content-Type", "application/json")
-// 		w.WriteHeader(http.StatusOK)
-
-// 		json.NewEncoder(w).Encode(actor)
-	
-// }
-//}
 
 func (service *Service) DeleteActor() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

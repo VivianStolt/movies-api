@@ -84,15 +84,6 @@ func (repository *ActorRepository) Create(ctx context.Context, actor models.Acto
 		return 0, err
 	}
 
-	for _, movie := range actor.Movies {
-		if movie.ID <= 0 {
-			return 0, customerrors.ErrConstraint("One or more movie IDs are invalid for this actor.")
-		}
-		if _, err := tx.ExecContext(ctx, constants.CreateActorMovieCon, actorID, movie.ID); err != nil {
-			return 0, customerrors.ErrConstraint("One or more movie IDs are invalid for this actor.")
-		}
-	}
-
 	return int(actorID), tx.Commit()
 }
 
