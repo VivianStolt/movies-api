@@ -24,7 +24,7 @@ func Routes(service *service.Service) http.Handler {
 	handle(mux, "POST /api/actors", service.CreateActor())
 	handle(mux, "GET /api/actors/{id}", service.FindActorByID())
 	handle(mux, "DELETE /api/actors/{id}", service.DeleteActor())
-	//handle(mux, "PATCH /api/actors/{id}", service.UpdateActor())
+	handle(mux, "PATCH /api/actors/{id}", service.UpdateActor())
 	// --- genres ---
 	handle(mux, "GET /api/genres", service.FindAllGenres())
 	handle(mux, "POST /api/genres", service.CreateGenre())
