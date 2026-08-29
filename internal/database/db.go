@@ -210,6 +210,16 @@ func insertMovieGenreConnections(db *sql.DB) error {
 }
 
 func insertActorMovieRelationships(db *sql.DB) error {
+	var count int
+	err := db.QueryRow("SELECT COUNT(*) FROM Actor_Movie").Scan(&count)
+	if err != nil {
+		return err
+	}
+
+	if count > 0 {
+		return nil
+	}
+
 	sql := `INSERT OR IGNORE INTO Actor_Movie (actor_id, movie_id) VALUES
 			(1, 1),
 			(2, 2),
@@ -232,6 +242,6 @@ func insertActorMovieRelationships(db *sql.DB) error {
 			(18, 18),
 			(19, 16),
 			(9, 4);`
-	_, err := db.Exec(sql)
+	_, err = db.Exec(sql)
 	return err
 }
