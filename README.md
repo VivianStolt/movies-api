@@ -38,6 +38,7 @@ The server listens on `http://localhost:8080` and creates `movies_database.db` i
 | GET | `/api/actors` | List actors |
 | GET | `/api/actors/{id}` | Get one actor |
 | POST | `/api/actors` | Create an actor |
+| PATCH | `/api/actors/{id}` | Update an actor |
 | DELETE | `/api/actors/{id}` | Delete an actor |
 
 Successful POST requests return `201 Created` and the created entity. Successful PATCH requests return `200 OK` and the updated entity. Successful DELETE requests return `204 No Content`.

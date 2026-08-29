@@ -128,9 +128,16 @@ func (repository *ActorRepository) Delete(ctx context.Context, id string, force 
 			return err
 		}
 		if !moviesString.Valid {
-			_, err := repository.DB.ExecContext(ctx, constants.DeleteActor, id)
+			result, err := repository.DB.ExecContext(ctx, constants.DeleteActor, id)
 			if err != nil {
 				return err
+			}
+			affected, err := result.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if affected == 0 {
+				return customerrors.ErrNotFound()
 			}
 		} else {
 			return fmt.Errorf("Actor has connections with these movies: %s", moviesString.String)
@@ -150,7 +157,7 @@ func (repository *ActorRepository) Update(ctx context.Context, id string, actor 
 	args := make([]any, 0, 4)
 
 	if len(actor.Name) > 0 {
-		setParts = append(setParts, "name = ?")
+		setParts = append(setParts, "Name = ?")
 		args = append(args, actor.Name)
 	}
 	date, err := time.Parse(constants.FORMAT, actor.BirthDate)
@@ -158,12 +165,12 @@ func (repository *ActorRepository) Update(ctx context.Context, id string, actor 
 		return err
 	}
 	if time.Now().Compare(date) > 0 {
-		setParts = append(setParts, "birthDate = ?")
+		setParts = append(setParts, "BirthDate = ?")
 		args = append(args, actor.BirthDate)
 	}
 
 	if len(setParts) > 0 {
-		query := fmt.Sprintf("UPDATE Movie SET %s WHERE id = ?;", strings.Join(setParts, ", "))
+		query := fmt.Sprintf("UPDATE Actor SET %s WHERE id = ?;", strings.Join(setParts, ", "))
 		args = append(args, id)
 		_, err = tx.ExecContext(ctx, query, args...)
 		if err != nil {
