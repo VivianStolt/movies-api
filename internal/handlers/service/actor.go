@@ -131,8 +131,6 @@ func (service *Service) FindActorByID() http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		parsedBD, err := time.Parse(time.RFC3339, actor.BirthDate)
-		actor.BirthDate = parsedBD.Format(constants.FORMAT)
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -148,7 +146,12 @@ func (service *Service) DeleteActor() http.HandlerFunc {
 		ctx := r.Context()
 
 		if err := service.Actors.Delete(ctx, id, force); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			var customErr *customerrors.CustomError
+			if errors.As(err, &customErr) {
+				http.Error(w, err.Error(), customErr.Status)
+			} else {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			}
 			return
 		}
 

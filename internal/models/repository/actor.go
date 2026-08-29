@@ -93,6 +93,11 @@ func (repository *ActorRepository) FindByID(ctx context.Context, id string) (mod
 	if err != nil {
 		return models.Actor{}, err
 	}
+		parsedBD, err := time.Parse(time.RFC3339, modelActor.BirthDate)
+		if err != nil {
+			return models.Actor{}, err
+		}
+		modelActor.BirthDate = parsedBD.Format(constants.FORMAT)
 	return modelActor, nil
 }
 
