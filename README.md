@@ -57,24 +57,6 @@ Create a movie with relationships:
 }
 ```
 
-Create an actor. `BirthDate` must use `YYYY-MM-DD` format:
-
-```json
-{
-  "Name": "Example Actor",
-  "BirthDate": "1990-01-01",
-  "Movies": [{"ID": 1}, {"ID": 6}]
-}
-```
-
-Create a genre and associate it with existing movies:
-
-```json
-{
-  "Name": "Science Fiction",
-  "Movies": [{"ID": 6}, {"ID": 7}]
-}
-```
 
 ## Pagination
 
