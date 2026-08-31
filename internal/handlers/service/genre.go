@@ -32,7 +32,7 @@ func (service *Service) ValidateNewGenre(ctx context.Context, genre models.Genre
 func (service *Service) FindAllGenres() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		pagination, err := pagination(w, r)
+		pagination, err := pagination(r)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
@@ -45,7 +45,7 @@ func (service *Service) FindAllGenres() http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		if err := writeResults(w, r, genres); err != nil {
+		if err := writeResults(w, r, genres, len(genres)); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
 
