@@ -178,6 +178,8 @@ func (repository *ActorRepository) Update(ctx context.Context, id string, actor 
 		}
 	}
 
+	tx.Commit()
+
 	return nil
 
 }
