@@ -10,6 +10,8 @@ import (
 	"time"
 	"errors"
 	"strings"
+
+	"github.com/mattn/go-sqlite3"
 )
 
 type ActorRepository struct {
@@ -39,12 +41,23 @@ func (repository *ActorRepository) Exists(ctx context.Context, name string, quer
 	return count > 0, nil
 }
 
+func (repository *ActorRepository) BirthdayDuplicate(ctx context.Context, name string,  birthdate string) (bool, error) {
+	var count int
+	err := repository.DB.QueryRowContext(ctx, constants.CheckActorBirthdayExistsSQL, name, birthdate).Scan(&count)
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
 func (repository *ActorRepository) FindAll(ctx context.Context, pagination string) ([]models.Actor, error) {
 
 	rows, err := repository.DB.QueryContext(ctx, constants.AllActors+pagination+";")
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
+
 	actors := []models.Actor{}
 	for rows.Next() {
 		m := models.Actor{}
@@ -76,9 +89,16 @@ func (repository *ActorRepository) Create(ctx context.Context, actor models.Acto
 	defer tx.Rollback()
 
 	result, err := tx.ExecContext(ctx, constants.CreateActor, actor.Name, actor.BirthDate)
+	var sqliteErr sqlite3.Error
 	if err != nil {
-		return 0, err
+		
+		if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
+			return 0, customerrors.ErrConstraint("Error: actor already exists")
+		} else {
+			return 0, err
+		}
 	}
+
 	actorID, err := result.LastInsertId()
 	if err != nil {
 		return 0, err
@@ -91,7 +111,11 @@ func (repository *ActorRepository) FindByID(ctx context.Context, id string) (mod
 	var modelActor models.Actor
 	err := repository.DB.QueryRowContext(ctx, constants.FindActorByID, id).Scan(&modelActor.ID, &modelActor.Name, &modelActor.BirthDate)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+		return models.Actor{}, customerrors.ErrNotFound()
+		} else {
 		return models.Actor{}, err
+		}	
 	}
 		parsedBD, err := time.Parse(time.RFC3339, modelActor.BirthDate)
 		if err != nil {

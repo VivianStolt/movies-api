@@ -40,6 +40,8 @@ const AllActors = `SELECT * FROM Actor ORDER BY id ASC`
 
 const CheckActorExistsSQL = `SELECT COUNT(id) FROM Actor WHERE name = ?;`
 
+const CheckActorBirthdayExistsSQL = `SELECT COUNT(id) FROM Actor WHERE name = ? AND birthdate = ?;`
+
 const CreateActor = `INSERT INTO Actor (name, birthDate) VALUES (?, ?);`
 
 const DeleteActor = `DELETE FROM Actor WHERE id=?;`

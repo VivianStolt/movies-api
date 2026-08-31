@@ -56,7 +56,7 @@ func createTableMovie(db *sql.DB) error {
 func createTableActor(db *sql.DB) error {
 	sql := `CREATE TABLE IF NOT EXISTS Actor (
 				id INTEGER PRIMARY KEY,
-				name TEXT NOT NULL UNIQUE,
+				name TEXT NOT NULL,
 				birthDate DATE NOT NULL CHECK (birthDate LIKE '____-__-__'),
 				UNIQUE(name, birthDate)
 			);`

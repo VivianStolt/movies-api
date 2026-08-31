@@ -27,12 +27,13 @@ func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor
 		return http.StatusBadRequest, fmt.Errorf("Date can't be in the future.")
 	}
 
-	found, err := service.Actors.Exists(ctx, actor.Name, "Actor")
+	found, err := service.Actors.BirthdayDuplicate(ctx, actor.Name, actor.BirthDate)
 	if err != nil {
 		return http.StatusBadRequest, err
 	}
+
 	if found {
-		return http.StatusConflict, fmt.Errorf("Actor already in the database.")
+		return http.StatusConflict, fmt.Errorf("Actor name with same birthday already in the database.")
 	}
 	return 0, nil
 }
@@ -128,7 +129,12 @@ func (service *Service) FindActorByID() http.HandlerFunc {
 		ctx := r.Context()
 		actor, err := service.Actors.FindByID(ctx, id)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		var customErr *customerrors.CustomError
+			if errors.As(err, &customErr) {
+				http.Error(w, err.Error(), customErr.Status)
+			} else {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			}
 			return
 		}
 
@@ -174,14 +180,28 @@ func (service *Service) UpdateActor() http.HandlerFunc {
 			http.Error(w, "Actor name cannot be empty", http.StatusBadRequest)
 			return
 		}
-
 		ctx := r.Context()
+
+		status, err := service.ValidateNewActor(ctx, updateActor)
+		if err != nil {
+			http.Error(w, err.Error(), status)
+			return
+		}
+
 		if err := service.Actors.Update(ctx, id, updateActor); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
+		updated, err := service.Actors.FindByID(ctx, id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusAccepted)
+		json.NewEncoder(w).Encode(updated)
 	}
 }
 
