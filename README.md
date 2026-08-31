@@ -51,7 +51,7 @@ Create a movie with relationships:
 {
   "Title": "Inception: New Chapter",
   "ReleaseYear": 2025,
-  "Duration": 140,
+  "Duration": "2h54m",
   "Genres": [{"ID": 1}, {"ID": 4}],
   "Actors": [{"ID": 1}]
 }

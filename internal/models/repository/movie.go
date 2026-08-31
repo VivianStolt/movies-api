@@ -10,6 +10,7 @@ import (
 	"movies-API/internal/models"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mattn/go-sqlite3"
 )
@@ -59,11 +60,23 @@ func (repository *MovieRepository) FindByID(ctx context.Context, id string) (mod
 	}
 	modelMovie.GenreIDs = genreString.String
 	modelMovie.ActorIDs = actorString.String
+	d := time.Duration(modelMovie.Duration) * time.Minute
+	modelMovie.DurationStr = fmt.Sprintf("%dh%dm", int(d.Hours()), int(d.Minutes())%60)
 	return modelMovie, nil
 }
 
-func (repository *MovieRepository) FindAll(ctx context.Context, sqlFilters string) ([]*models.Movie, error) {
-	rows, err := repository.DB.QueryContext(ctx, constants.AllMovies+sqlFilters+";")
+func (repository *MovieRepository) CountAll(ctx context.Context, sqlFilters string, args ...any) (int, error) {
+	query := "SELECT COUNT(DISTINCT m.id) FROM Movie m" + sqlFilters + ";"
+	var total int
+	if err := repository.DB.QueryRowContext(ctx, query, args...).Scan(&total); err != nil {
+		return 0, err
+	}
+	return total, nil
+}
+
+func (repository *MovieRepository) FindAll(ctx context.Context, sqlFilters string, args ...any) ([]*models.Movie, error) {
+	query := constants.AllMovies + sqlFilters + ";"
+	rows, err := repository.DB.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -80,6 +93,8 @@ func (repository *MovieRepository) FindAll(ctx context.Context, sqlFilters strin
 		}
 		m.GenreIDs = genreString.String
 		m.ActorIDs = actorString.String
+		d := time.Duration(m.Duration) * time.Minute
+		m.DurationStr = fmt.Sprintf("%dh%dm", int(d.Hours()), int(d.Minutes())%60)
 		movies = append(movies, m)
 	}
 
@@ -101,7 +116,7 @@ func (repository *MovieRepository) Create(ctx context.Context, movie models.Movi
 	repMovie, err := tx.ExecContext(ctx, constants.CreateMovie, movie.Title, movie.ReleaseYear, movie.Duration)
 	var sqliteErr sqlite3.Error
 	if err != nil {
-		
+
 		if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
 			return 0, customerrors.ErrConstraint("Error: movie already exists")
 		} else {

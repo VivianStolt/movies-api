@@ -10,8 +10,8 @@ import (
 	"movies-API/internal/models"
 	"net/http"
 	"strconv"
-	"time"
 	"strings"
+	"time"
 )
 
 func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor) (int, error) {
@@ -41,7 +41,7 @@ func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor
 func (service *Service) FindAllActors() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		pagination, err := pagination(w, r)
+		pagination, err := pagination(r)
 		name := r.URL.Query().Get("name")
 
 		if name == "" {
@@ -59,7 +59,6 @@ func (service *Service) FindAllActors() http.HandlerFunc {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusOK)
 			json.NewEncoder(w).Encode(actors)
-			return
 
 		}
 		actors, err := service.Actors.FindByName(ctx, name)
@@ -79,7 +78,6 @@ func (service *Service) FindAllActors() http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(actors)
-		return
 	}
 }
 
@@ -204,4 +202,3 @@ func (service *Service) UpdateActor() http.HandlerFunc {
 		json.NewEncoder(w).Encode(updated)
 	}
 }
-
