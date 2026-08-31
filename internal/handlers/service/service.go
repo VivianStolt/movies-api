@@ -18,7 +18,7 @@ func NewService(movies *repository.MovieRepository, actors *repository.ActorRepo
 	return &Service{Movies: movies, Actors: actors, Genres: genres}
 }
 
-func pagination(w http.ResponseWriter, r *http.Request) (string, error) {
+func pagination(r *http.Request) (string, error) {
 	p := r.URL.Query().Get("page")
 	s := r.URL.Query().Get("size")
 	pagination := ""
@@ -43,9 +43,10 @@ type paginatedResponse struct {
 	Results any `json:"results"`
 	Page    int `json:"page"`
 	Size    int `json:"size"`
+	Total   int `json:"total"`
 }
 
-func writeResults(w http.ResponseWriter, r *http.Request, results any) error {
+func writeResults(w http.ResponseWriter, r *http.Request, results any, total int) error {
 	page, size := 0, 0
 	paginated := r.URL.Query().Get("page") != "" || r.URL.Query().Get("size") != ""
 	if paginated {
@@ -55,5 +56,5 @@ func writeResults(w http.ResponseWriter, r *http.Request, results any) error {
 	if !paginated {
 		return json.NewEncoder(w).Encode(results)
 	}
-	return json.NewEncoder(w).Encode(paginatedResponse{Results: results, Page: page, Size: size})
+	return json.NewEncoder(w).Encode(paginatedResponse{Results: results, Page: page, Size: size, Total: total})
 }
