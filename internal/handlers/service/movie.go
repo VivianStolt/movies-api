@@ -165,10 +165,18 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 			return
 		}
 
-		// VALIDATION LOOP FOR GENRES Vivian
+		for _, genre := range newMovie.Genres {
+			if genre.ID != 0 {
+				continue
+			}
+			status, err = service.ValidateNewGenre(ctx, genre)
+			if err != nil {
+				http.Error(w, err.Error(), status)
+				return
+			}
+		}
 
 		// VALIDATION LOOP FOR ACTORS Joonas
-
 
 		id, err := service.Movies.Create(ctx, newMovie)
 		if err != nil {
