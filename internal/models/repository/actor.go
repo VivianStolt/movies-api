@@ -3,13 +3,13 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"movies-API/internal/constants"
-	"movies-API/internal/models"
 	customerrors "movies-API/internal/errors"
-	"time"
-	"errors"
+	"movies-API/internal/models"
 	"strings"
+	"time"
 
 	"github.com/mattn/go-sqlite3"
 )
@@ -41,7 +41,7 @@ func (repository *ActorRepository) Exists(ctx context.Context, name string, quer
 	return count > 0, nil
 }
 
-func (repository *ActorRepository) BirthdayDuplicate(ctx context.Context, name string,  birthdate string) (bool, error) {
+func (repository *ActorRepository) BirthdayDuplicate(ctx context.Context, name string, birthdate string) (bool, error) {
 	var count int
 	err := repository.DB.QueryRowContext(ctx, constants.CheckActorBirthdayExistsSQL, name, birthdate).Scan(&count)
 	if err != nil {
@@ -50,9 +50,9 @@ func (repository *ActorRepository) BirthdayDuplicate(ctx context.Context, name s
 	return count > 0, nil
 }
 
-func (repository *ActorRepository) FindAll(ctx context.Context, pagination string) ([]models.Actor, error) {
-
-	rows, err := repository.DB.QueryContext(ctx, constants.AllActors+pagination+";")
+func (repository *ActorRepository) FindAll(ctx context.Context, pagination string, args ...any) ([]models.Actor, error) {
+	query := constants.AllActors + pagination + ";"
+	rows, err := repository.DB.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +91,7 @@ func (repository *ActorRepository) Create(ctx context.Context, actor models.Acto
 	result, err := tx.ExecContext(ctx, constants.CreateActor, actor.Name, actor.BirthDate)
 	var sqliteErr sqlite3.Error
 	if err != nil {
-		
+
 		if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
 			return 0, customerrors.ErrConstraint("Error: actor already exists")
 		} else {
@@ -112,16 +112,16 @@ func (repository *ActorRepository) FindByID(ctx context.Context, id string) (mod
 	err := repository.DB.QueryRowContext(ctx, constants.FindActorByID, id).Scan(&modelActor.ID, &modelActor.Name, &modelActor.BirthDate)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-		return models.Actor{}, customerrors.ErrNotFound()
+			return models.Actor{}, customerrors.ErrNotFound()
 		} else {
-		return models.Actor{}, err
-		}	
-	}
-		parsedBD, err := time.Parse(time.RFC3339, modelActor.BirthDate)
-		if err != nil {
 			return models.Actor{}, err
 		}
-		modelActor.BirthDate = parsedBD.Format(constants.FORMAT)
+	}
+	parsedBD, err := time.Parse(time.RFC3339, modelActor.BirthDate)
+	if err != nil {
+		return models.Actor{}, err
+	}
+	modelActor.BirthDate = parsedBD.Format(constants.FORMAT)
 	return modelActor, nil
 }
 
@@ -130,13 +130,13 @@ func (repository *ActorRepository) FindByName(ctx context.Context, name string) 
 	err := repository.DB.QueryRowContext(ctx, constants.FindActorByName, name).Scan(&modelActor.ID, &modelActor.Name, &modelActor.BirthDate)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-		return models.Actor{}, customerrors.ErrNotFound()
+			return models.Actor{}, customerrors.ErrNotFound()
 		} else {
-		return models.Actor{}, err
-		}	
+			return models.Actor{}, err
+		}
 	}
 	return modelActor, nil
-	}
+}
 
 func (repository *ActorRepository) Delete(ctx context.Context, id string, force bool) error {
 
