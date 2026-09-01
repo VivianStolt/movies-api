@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
-	"errors"
+
 	//"fmt"
 	"movies-API/internal/constants"
 	customerrors "movies-API/internal/errors"
@@ -14,47 +14,41 @@ import (
 	"time"
 )
 
-func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor) (int, error) {
+func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor) error {
 	if actor.Name == "" {
-		return http.StatusBadRequest, customerrors.ErrBadRequest("Error: Actor name cannot be empty")
+		return customerrors.ErrBadRequest("Error: Actor name cannot be empty")
 	}
 
 	date, err := time.Parse(constants.FORMAT, actor.BirthDate)
 	if err != nil {
-		return http.StatusBadRequest, customerrors.ErrBadRequest("Invalid date format, use YYYY-MM-DD")
+		return customerrors.ErrBadRequest("Invalid date format, use YYYY-MM-DD")
 	}
 	if time.Now().Compare(date) < 0 {
-		return http.StatusBadRequest, customerrors.ErrBadRequest("Date can't be in the future.")
+		return customerrors.ErrBadRequest("Date can't be in the future.")
 	}
 
 	found, err := service.Actors.BirthdayDuplicate(ctx, actor.Name, actor.BirthDate)
 	if err != nil {
-		return http.StatusBadRequest, err
+		return err
 	}
 
 	if found {
-		return http.StatusConflict, customerrors.ErrConflict("Actor same name and same birthday already in the database.")
+		return customerrors.ErrConflict("Actor same name and same birthday already in the database.")
 	}
-	return 0, nil
+	return nil
 }
 
 func (service *Service) FindAllActors() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		pagination, err := pagination(r)
+		pagination, args, err := pagination(r)
 		name := r.URL.Query().Get("name")
 
 		if name == "" {
-			actors, err := service.Actors.FindAll(ctx, pagination)
-			var ErrCheck *customerrors.CustomError
+			actors, err := service.Actors.FindAll(ctx, pagination, args)
 			if err != nil {
-				if errors.As(err, &ErrCheck) {
-					http.Error(w, err.Error(), ErrCheck.Status)
-					return
-				} else {
-					http.Error(w, err.Error(), http.StatusBadRequest)
-					return
-				}
+				writeError(w, err)
+				return
 			}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusOK)
@@ -62,15 +56,9 @@ func (service *Service) FindAllActors() http.HandlerFunc {
 
 		}
 		actors, err := service.Actors.FindByName(ctx, name)
-		var ErrCheck *customerrors.CustomError
 		if err != nil {
-			if errors.As(err, &ErrCheck) {
-				http.Error(w, err.Error(), ErrCheck.Status)
-				return
-			} else {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
+			writeError(w, err)
+			return
 		}
 		parsedBD, err := time.Parse(time.RFC3339, actors.BirthDate)
 		actors.BirthDate = parsedBD.Format(constants.FORMAT)
@@ -93,26 +81,15 @@ func (service *Service) CreateActor() http.HandlerFunc {
 		}
 		defer r.Body.Close()
 
-		_, err := service.ValidateNewActor(ctx, newActor)
+		err := service.ValidateNewActor(ctx, newActor)
 		if err != nil {
-			var ErrCheck *customerrors.CustomError
-			if errors.As(err, &ErrCheck) {
-				http.Error(w, err.Error(), ErrCheck.Status)
-				return
-			} else {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
+			writeError(w, err)
+			return
 		}
 
 		id, err := service.Actors.Create(ctx, newActor)
 		if err != nil {
-			var customErr *customerrors.CustomError
-			if errors.As(err, &customErr) {
-				http.Error(w, err.Error(), customErr.Status)
-			} else {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-			}
+			writeError(w, err)
 			return
 		}
 
@@ -133,12 +110,7 @@ func (service *Service) FindActorByID() http.HandlerFunc {
 		ctx := r.Context()
 		actor, err := service.Actors.FindByID(ctx, id)
 		if err != nil {
-		var customErr *customerrors.CustomError
-			if errors.As(err, &customErr) {
-				http.Error(w, err.Error(), customErr.Status)
-			} else {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-			}
+			writeError(w, err)
 			return
 		}
 
@@ -156,12 +128,7 @@ func (service *Service) DeleteActor() http.HandlerFunc {
 		ctx := r.Context()
 
 		if err := service.Actors.Delete(ctx, id, force); err != nil {
-			var customErr *customerrors.CustomError
-			if errors.As(err, &customErr) {
-				http.Error(w, err.Error(), customErr.Status)
-			} else {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-			}
+			writeError(w, err)
 			return
 		}
 
@@ -186,14 +153,14 @@ func (service *Service) UpdateActor() http.HandlerFunc {
 		}
 		ctx := r.Context()
 
-		status, err := service.ValidateNewActor(ctx, updateActor)
+		err := service.ValidateNewActor(ctx, updateActor)
 		if err != nil {
-			http.Error(w, err.Error(), status)
+			writeError(w, err)
 			return
 		}
 
 		if err := service.Actors.Update(ctx, id, updateActor); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 
