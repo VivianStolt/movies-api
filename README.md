@@ -86,7 +86,7 @@ Rules how to use PATCH to add and remove actors and genres:
 - if "Genres": or "Actors": is missing from the body of the PATCH request, the respective values won't be updated.
 - If you input "Genres": or "Actors": with an empty array it will remove all the actors and/or genres with that PATCH request
 - If you add an actor or genre with PATCH, and you don't include the other actors in the movie, the handler will interpret it that you wish to delete the other actors/genres, and have the new added actors/genres be the only ones involved in the movie
-  - Therefore, to add a 
+  - Therefore, to add only one new actor/genre to a movie, you need to list all the previous actors currently connected to the movie in the database. For example, you can use the endpoint `GET /api/movies/{id}/actors` to get all the actors in one movie.
 - You can add newly create actors and genres by writing their necessary data without the ID value.
 
 - To PATCH, use PATCH endpoint `/api/movies/{id}` in Postman or a similar software, or use terminal and `-curl`:
@@ -118,10 +118,6 @@ curl --location --request PATCH 'http://localhost:8080/api/movies/1' \
     }
 '
 ```
-
-## pagination actor fix
-
-## http://localhost:8080/api/movies/21/actors?page=0&size=10
 
 ## Deletion rules
 

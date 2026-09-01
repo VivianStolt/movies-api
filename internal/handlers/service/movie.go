@@ -169,6 +169,21 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 
 		// VALIDATION LOOP FOR ACTORS Joonas
 
+		for _, updatedActor := range newMovie.Actors {
+
+		_, err := service.ValidateNewActor(ctx, updatedActor)
+		if err != nil {
+			var ErrCheck *customerrors.CustomError
+			if errors.As(err, &ErrCheck) {
+				http.Error(w, err.Error(), ErrCheck.Status)
+				return
+			} else {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+		}
+
+		}
 
 		id, err := service.Movies.Create(ctx, newMovie)
 		if err != nil {
