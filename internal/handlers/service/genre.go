@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
+	//"fmt"
 	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
 	"net/http"
@@ -20,7 +20,7 @@ func (service *Service) ValidateNewGenre(ctx context.Context, genre models.Genre
 
 	found, err := service.Genres.Exists(ctx, genre.Name)
 	if err != nil {
-		return http.StatusBadRequest, customerrors.ErrBadRequest("Error: ")
+		return http.StatusBadRequest, customerrors.ErrBadRequest("Error: Genres.Exists check failed")
 	}
 	if found {
 		return http.StatusConflict, customerrors.ErrConflict("Genre already in the database.")
