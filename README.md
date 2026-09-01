@@ -57,18 +57,17 @@ Create a movie with relationships:
 }
 ```
 
-Patch a movie instructions
+Patch a movie with relationships
 
 ```json
 {
-  "Title": "Inception: New Chapter",
-  "ReleaseYear": 2025,
-  "Duration": "2h54m",
-  "Genres": [{"ID": 1}, {"ID": 4}],
-  "Actors": [{"ID": 1}]
+  "Title": "Inception: The Third",
+  "ReleaseYear": 2024,
+  "Duration": "2h55m",
+  "Genres": [{"ID": 1}, {"ID": 3}],
+  "Actors": [{"ID": 2}]
 }
 ```
-
 
 ## Pagination
 
@@ -80,27 +79,32 @@ GET /api/movies?page=0&size=10
 
 Paginated responses contain `results`, `page`, and `size`. Invalid pagination values return `400 Bad Request`.
 
-## MOVIE ADDITION SYNTAX
-
 ## PATCH RULES 
 
-addindg and removing actors, how to add / remoove actors and genres
+Rules how to use PATCH to add and remove actors and genres:
 
+- if "Genres": or "Actors": is missing from the body of the PATCH request, the respective values won't be updated.
+- If you input "Genres": or "Actors": with an empty array it will remove all the actors and/or genres with that PATCH request
+- If you add an actor or genre with PATCH, and you don't include the other actors in the movie, the handler will interpret it that you wish to delete the other actors/genres, and have the new added actors/genres be the only ones involved in the movie
+  - Therefore, to add a 
+- You can add newly create actors and genres by writing their necessary data without the ID value.
+
+- To PATCH, use PATCH endpoint `/api/movies/{id}` in Postman or a similar software, or use terminal and `-curl`:
+
+```
 curl --location --request PATCH 'http://localhost:8080/api/movies/1' \
---header 'Content-Type: text/plain' \
+--header 'Content-Type: application/json' \
 --data '    {
-        "Title": "Ince3ption",
-        "ReleaseYear": 2010,
-        "Duration": "2h28m",
+        "Title": "Inc3ption",
+        "ReleaseYear": 2011,
+        "Duration": "2h29m",
         "Actors": [
             {
-                "Name": "Bearnardo DiCaprio",
+                "Name": "Newly Created Bearnardo DiCaprio",
                 "BirthDate": "1976-11-11"
             },
             {
                 "ID": 11,
-                "Name": "Scarlett Johansson",
-                "BirthDate": "1984-11-22"
             }
         ],
         "Genres": [
@@ -108,26 +112,16 @@ curl --location --request PATCH 'http://localhost:8080/api/movies/1' \
                 "ID": 3
             },
             {
-                "ID": 2,
-                "Name": "Comedy"
+                "Name": "Newly Created Super Comedy"
             }
         ]
     }
 '
-
-# patch bad birthDate goes through, stays the same 
-
-# invalid genres status code 
-
-## global error handling
-
-# ~~actors invalid deletion status code DONE~~
+```
 
 ## pagination actor fix
 
 ## http://localhost:8080/api/movies/21/actors?page=0&size=10
-
-
 
 ## Deletion rules
 
