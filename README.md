@@ -57,6 +57,18 @@ Create a movie with relationships:
 }
 ```
 
+Patch a movie
+
+```json
+{
+  "Title": "Inception: New Chapter",
+  "ReleaseYear": 2025,
+  "Duration": "2h54m",
+  "Genres": [{"ID": 1}, {"ID": 4}],
+  "Actors": [{"ID": 1}]
+}
+```
+
 
 ## Pagination
 
@@ -67,6 +79,53 @@ GET /api/movies?page=0&size=10
 ```
 
 Paginated responses contain `results`, `page`, and `size`. Invalid pagination values return `400 Bad Request`.
+
+## MOVIE ADDITION SYNTAX
+
+## PATCH RULES 
+
+addindg and removing actors, how to
+
+curl --location --request PATCH 'http://localhost:8080/api/movies/1' \
+--header 'Content-Type: text/plain' \
+--data '    {
+        "Title": "Ince3ption",
+        "ReleaseYear": 2010,
+        "Duration": "2h28m",
+        "Actors": [
+            {
+                "Name": "Bearnardo DiCaprio",
+                "BirthDate": "1976-11-11"
+            },
+            {
+                "ID": 11,
+                "Name": "Scarlett Johansson",
+                "BirthDate": "1984-11-22"
+            }
+        ],
+        "Genres": [
+            {
+                "ID": 3
+            },
+            {
+                "ID": 2,
+                "Name": "Comedy"
+            }
+        ]
+    }
+'
+
+# patch bad birthDate goes through, stays the same 
+
+# invalid genre statu code 
+
+## global error handling
+
+# actors invalid deletion status code
+
+## http://localhost:8080/api/movies/21/actors?page=0&size=10
+
+
 
 ## Deletion rules
 

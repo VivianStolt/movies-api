@@ -165,6 +165,11 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 			return
 		}
 
+		// VALIDATION LOOP FOR GENRES Vivian
+
+		// VALIDATION LOOP FOR ACTORS Joonas
+
+
 		id, err := service.Movies.Create(ctx, newMovie)
 		if err != nil {
 			var customErr *customerrors.CustomError
@@ -320,6 +325,8 @@ func (service *Service) parseMovieData(movies []*models.Movie, ctx context.Conte
 		}
 		movies[i].Actors = movieActors
 	}
+
+
 
 	return movies, nil
 }
