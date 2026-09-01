@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
+	//"fmt"
 	"movies-API/internal/constants"
 	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
@@ -16,15 +16,15 @@ import (
 
 func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor) (int, error) {
 	if actor.Name == "" {
-		return http.StatusBadRequest, fmt.Errorf("Actor name cannot be empty")
+		return http.StatusBadRequest, customerrors.ErrBadRequest("Error: Actor name cannot be empty")
 	}
 
 	date, err := time.Parse(constants.FORMAT, actor.BirthDate)
 	if err != nil {
-		return http.StatusBadRequest, fmt.Errorf("Invalid date format, use YYYY-MM-DD")
+		return http.StatusBadRequest, customerrors.ErrBadRequest("Invalid date format, use YYYY-MM-DD")
 	}
 	if time.Now().Compare(date) < 0 {
-		return http.StatusBadRequest, fmt.Errorf("Date can't be in the future.")
+		return http.StatusBadRequest, customerrors.ErrBadRequest("Date can't be in the future.")
 	}
 
 	found, err := service.Actors.BirthdayDuplicate(ctx, actor.Name, actor.BirthDate)
@@ -33,7 +33,7 @@ func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor
 	}
 
 	if found {
-		return http.StatusConflict, fmt.Errorf("Actor name with same birthday already in the database.")
+		return http.StatusConflict, customerrors.ErrConflict("Actor same name and same birthday already in the database.")
 	}
 	return 0, nil
 }
@@ -93,10 +93,16 @@ func (service *Service) CreateActor() http.HandlerFunc {
 		}
 		defer r.Body.Close()
 
-		status, err := service.ValidateNewActor(ctx, newActor)
+		_, err := service.ValidateNewActor(ctx, newActor)
 		if err != nil {
-			http.Error(w, err.Error(), status)
-			return
+			var ErrCheck *customerrors.CustomError
+			if errors.As(err, &ErrCheck) {
+				http.Error(w, err.Error(), ErrCheck.Status)
+				return
+			} else {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
 		}
 
 		id, err := service.Actors.Create(ctx, newActor)

@@ -149,6 +149,9 @@ func (repository *ActorRepository) Delete(ctx context.Context, id string, force 
 		var moviesString sql.NullString
 		err := repository.DB.QueryRowContext(ctx, constants.MovieIDsByActor, id).Scan(&moviesString)
 		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return customerrors.ErrNotFound()
+			}
 			return err
 		}
 		if !moviesString.Valid {
@@ -207,46 +210,3 @@ func (repository *ActorRepository) Update(ctx context.Context, id string, actor 
 	return nil
 
 }
-
-
-// func (repository *ActorRepository) Update(ctx context.Context, id string, actor models.Actor) error {
-// 	tx, err := repository.DB.BeginTx(ctx, nil)
-// 	if err != nil {
-// 		return err
-// 	}
-// 	defer tx.Rollback()
-
-// 	setParts := make([]string, 0, 2)
-// 	args := make([]any, 0, 3)
-
-// 	if len(actor.Name) > 0 {
-// 		setParts = append(setParts, "name = ?")
-// 		args = append(args, actor.Name)
-// 	}
-
-// 	if len(actor.BirthDate) > 0{
-// 	date, err := time.Parse(constants.FORMAT, actor.BirthDate)
-// 	if err != nil {
-// 		return err
-// 	}
-
-// 	if time.Now().Compare(date) > 0 {
-// 		setParts = append(setParts, "birthDate = ?")
-// 		args = append(args, actor.BirthDate)
-// 	}
-
-// 	}
-	
-// 	if len(setParts) > 0 {
-// 		query := fmt.Sprintf("UPDATE Actor SET %s WHERE id = ?;", strings.Join(setParts, ", "))
-// 		args = append(args, id)
-// 		_, err = repository.DB.ExecContext(ctx, query, args...)
-// 		fmt.Println(query, args)
-// 		if err != nil {
-// 			return err
-// 		}
-// 	}
-
-// 	return nil
-
-//}

@@ -57,7 +57,7 @@ Create a movie with relationships:
 }
 ```
 
-Patch a movie
+Patch a movie instructions
 
 ```json
 {
@@ -84,7 +84,7 @@ Paginated responses contain `results`, `page`, and `size`. Invalid pagination va
 
 ## PATCH RULES 
 
-addindg and removing actors, how to
+addindg and removing actors, how to add / remoove actors and genres
 
 curl --location --request PATCH 'http://localhost:8080/api/movies/1' \
 --header 'Content-Type: text/plain' \
@@ -117,11 +117,13 @@ curl --location --request PATCH 'http://localhost:8080/api/movies/1' \
 
 # patch bad birthDate goes through, stays the same 
 
-# invalid genre statu code 
+# invalid genres status code 
 
 ## global error handling
 
-# actors invalid deletion status code
+# ~~actors invalid deletion status code DONE~~
+
+## pagination actor fix
 
 ## http://localhost:8080/api/movies/21/actors?page=0&size=10
 
