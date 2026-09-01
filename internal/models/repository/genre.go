@@ -53,8 +53,9 @@ func (repository *GenreRepository) FindByID(ctx context.Context, id string) (mod
 	return modelGenre, nil
 }
 
-func (repository *GenreRepository) FindAll(ctx context.Context, pagination string) ([]models.Genre, error) {
-	rows, err := repository.DB.QueryContext(ctx, constants.AllGenres+pagination+";")
+func (repository *GenreRepository) FindAll(ctx context.Context, pagination string, args ...any) ([]models.Genre, error) {
+	query := constants.AllGenres + pagination + ";"
+	rows, err := repository.DB.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
