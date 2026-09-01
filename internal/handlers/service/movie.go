@@ -17,16 +17,16 @@ import (
 func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie) (int, error) {
 	movie.Title = strings.TrimSpace(movie.Title)
 	if movie.Title == "" {
-		return http.StatusBadRequest, fmt.Errorf("Movie name cannot be empty")
+		return http.StatusBadRequest, customerrors.ErrBadRequest("Movie name cannot be empty")
 	}
 	if movie.ReleaseYear <= 1800 {
-		return http.StatusBadRequest, fmt.Errorf("Release year is required and must be valid")
+		return http.StatusBadRequest, customerrors.ErrBadRequest("Release year is required and must be valid")
 	}
 	if movie.Duration <= 0 {
-		return http.StatusBadRequest, fmt.Errorf("Duration is required and must be valid")
+		return http.StatusBadRequest, customerrors.ErrBadRequest("Duration is required and must be valid")
 	}
 	if len(movie.Genres) == 0 {
-		return http.StatusBadRequest, fmt.Errorf("Please add genres for the movie.")
+		return http.StatusBadRequest, customerrors.ErrBadRequest("Please add genres for the movie.")
 	}
 
 	return 0, nil

@@ -15,15 +15,15 @@ import (
 func (service *Service) ValidateNewGenre(ctx context.Context, genre models.Genre) (int, error) {
 	genre.Name = strings.TrimSpace(genre.Name)
 	if genre.Name == "" {
-		return http.StatusBadRequest, fmt.Errorf("Genre name cannot be empty")
+		return http.StatusBadRequest, customerrors.ErrBadRequest("Genre name cannot be empty")
 	}
 
 	found, err := service.Genres.Exists(ctx, genre.Name)
 	if err != nil {
-		return http.StatusBadRequest, err
+		return http.StatusBadRequest, customerrors.ErrBadRequest("Error: ")
 	}
 	if found {
-		return http.StatusConflict, fmt.Errorf("Genre already in the database.")
+		return http.StatusConflict, customerrors.ErrConflict("Genre already in the database.")
 	}
 
 	return 0, nil
