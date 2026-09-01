@@ -45,15 +45,22 @@ func (service *Service) FindAllActors() http.HandlerFunc {
 		name := r.URL.Query().Get("name")
 
 		if name == "" {
-			actors, err := service.Actors.FindAll(ctx, pagination, args)
+			actors, err := service.Actors.FindAll(ctx, pagination, args...)
 			if err != nil {
 				writeError(w, err)
 				return
 			}
+			total, err := service.Actors.CountAll(ctx)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusOK)
-			json.NewEncoder(w).Encode(actors)
-
+			if err := writeResults(w, r, actors, total); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+			return
 		}
 		actors, err := service.Actors.FindByName(ctx, name)
 		if err != nil {

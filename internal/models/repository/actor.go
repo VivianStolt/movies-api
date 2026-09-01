@@ -26,6 +26,7 @@ type IActorRepository interface {
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	Delete(ctx context.Context, id string, force bool) error
 	Update(ctx context.Context, id string, actor models.Movie) error
+	CountAll(ctx context.Context, pagination string, args ...any) (int, error)
 }
 
 func NewActorRepository(db *sql.DB) *ActorRepository {
@@ -48,6 +49,15 @@ func (repository *ActorRepository) BirthdayDuplicate(ctx context.Context, name s
 		return false, err
 	}
 	return count > 0, nil
+}
+
+func (repository *ActorRepository) CountAll(ctx context.Context) (int, error) {
+	query := "SELECT COUNT(*) FROM Actor;"
+	var total int
+	if err := repository.DB.QueryRowContext(ctx, query).Scan(&total); err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 func (repository *ActorRepository) FindAll(ctx context.Context, pagination string, args ...any) ([]models.Actor, error) {

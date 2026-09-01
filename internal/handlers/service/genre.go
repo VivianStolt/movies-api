@@ -37,7 +37,12 @@ func (service *Service) FindAllGenres() http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		genres, err := service.Genres.FindAll(ctx, pagination, args)
+		genres, err := service.Genres.FindAll(ctx, pagination, args...)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		total, err := service.Genres.CountAll(ctx)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -45,7 +50,7 @@ func (service *Service) FindAllGenres() http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		if err := writeResults(w, r, genres, len(genres)); err != nil {
+		if err := writeResults(w, r, genres, total); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
 

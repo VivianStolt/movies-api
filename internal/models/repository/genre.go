@@ -22,6 +22,7 @@ type IGenreRepository interface {
 	Exists(ctx context.Context, name string, queryValue string) (bool, error)
 	Delete(ctx context.Context, id string, force bool) error
 	Update(ctx context.Context, id string, name string) error
+	CountAll(ctx context.Context, pagination string, args ...any) (int, error)
 }
 
 func NewGenreRepository(db *sql.DB) *GenreRepository {
@@ -51,6 +52,15 @@ func (repository *GenreRepository) FindByID(ctx context.Context, id string) (mod
 		}
 	}
 	return modelGenre, nil
+}
+
+func (repository *GenreRepository) CountAll(ctx context.Context) (int, error) {
+	query := "SELECT COUNT(*) FROM Genre;"
+	var total int
+	if err := repository.DB.QueryRowContext(ctx, query).Scan(&total); err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 func (repository *GenreRepository) FindAll(ctx context.Context, pagination string, args ...any) ([]models.Genre, error) {
