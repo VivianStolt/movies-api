@@ -29,7 +29,7 @@ func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor
 
 	found, err := service.Actors.BirthdayDuplicate(ctx, actor.Name, actor.BirthDate)
 	if err != nil {
-		return err
+		return customerrors.ErrConflict("Actor same name and same birthday already in the database.")
 	}
 
 	if found {

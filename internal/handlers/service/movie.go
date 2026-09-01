@@ -155,7 +155,7 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 					http.Error(w, customErr.Error(), customErr.Status)
 					return
 				}
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
 			}
 		}
@@ -164,7 +164,15 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 
 			err = service.ValidateNewActor(ctx, updatedActor)
 			if err != nil {
-				writeError(w, err)
+				var customErr *customerrors.CustomError
+				if errors.As(err, &customErr) {
+					if customErr.Status == http.StatusConflict {
+						continue
+					}
+					http.Error(w, customErr.Error(), customErr.Status)
+					return
+				}
+				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
 			}
 
