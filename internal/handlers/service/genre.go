@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
-	"errors"
+
 	//"fmt"
 	customerrors "movies-API/internal/errors"
 	"movies-API/internal/models"
@@ -12,32 +12,32 @@ import (
 	"strings"
 )
 
-func (service *Service) ValidateNewGenre(ctx context.Context, genre models.Genre) (int, error) {
+func (service *Service) ValidateNewGenre(ctx context.Context, genre models.Genre) error {
 	genre.Name = strings.TrimSpace(genre.Name)
 	if genre.Name == "" {
-		return http.StatusBadRequest, customerrors.ErrBadRequest("Genre name cannot be empty")
+		return customerrors.ErrBadRequest("Genre name cannot be empty")
 	}
 
 	found, err := service.Genres.Exists(ctx, genre.Name)
 	if err != nil {
-		return http.StatusBadRequest, customerrors.ErrBadRequest("Error: Genres.Exists check failed")
+		return customerrors.ErrConflict("Error: Genres.Exists check failed")
 	}
 	if found {
-		return http.StatusConflict, customerrors.ErrConflict("Genre already in the database.")
+		return customerrors.ErrConflict("Genre already in the database.")
 	}
 
-	return 0, nil
+	return nil
 }
 
 func (service *Service) FindAllGenres() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		pagination, err := pagination(r)
+		pagination, args, err := pagination(r)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		genres, err := service.Genres.FindAll(ctx, pagination)
+		genres, err := service.Genres.FindAll(ctx, pagination, args)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -64,20 +64,15 @@ func (service *Service) CreateGenre() http.HandlerFunc {
 		}
 		defer r.Body.Close()
 
-		status, err := service.ValidateNewGenre(ctx, newGenre)
+		err := service.ValidateNewGenre(ctx, newGenre)
 		if err != nil {
-			http.Error(w, err.Error(), status)
+			writeError(w, err)
 			return
 		}
 
 		id, err := service.Genres.Create(ctx, newGenre)
 		if err != nil {
-			var customErr *customerrors.CustomError
-			if errors.As(err, &customErr) {
-				http.Error(w, err.Error(), customErr.Status)
-			} else {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-			}
+			writeError(w, err)
 			return
 		}
 
@@ -102,15 +97,9 @@ func (service *Service) FindGenreByID() http.HandlerFunc {
 		}
 		ctx := r.Context()
 		genre, err := service.Genres.FindByID(ctx, id)
-		var ErrCheck *customerrors.CustomError
 		if err != nil {
-			if errors.As(err, &ErrCheck) {
-				http.Error(w, err.Error(), ErrCheck.Status)
-				return
-			} else {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
+			writeError(w, err)
+			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -130,12 +119,7 @@ func (service *Service) DeleteGenre() http.HandlerFunc {
 		force := r.URL.Query().Get("force") == "true"
 		ctx := r.Context()
 		if err := service.Genres.Delete(ctx, id, force); err != nil {
-			var customErr *customerrors.CustomError
-			if errors.As(err, &customErr) {
-				http.Error(w, err.Error(), customErr.Status)
-			} else {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-			}
+			writeError(w, err)
 			return
 		}
 
@@ -158,7 +142,7 @@ func (service *Service) UpdateGenre() http.HandlerFunc {
 		}
 		ctx := r.Context()
 		if err := service.Genres.Update(ctx, id, updateGenre.Name); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 
