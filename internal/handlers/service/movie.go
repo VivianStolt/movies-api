@@ -24,9 +24,6 @@ func (service *Service) ValidateNewMovie(ctx context.Context, movie models.Movie
 	if movie.Duration <= 0 {
 		return customerrors.ErrBadRequest("Duration is required and must be valid")
 	}
-	if len(movie.Genres) == 0 {
-		return customerrors.ErrBadRequest("Please add genres for the movie.")
-	}
 
 	return nil
 }
