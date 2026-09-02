@@ -61,7 +61,7 @@ Use `POST /api/actors` to create a single actor.
 ```
 
 - `Name` is required.
-- `BirthDate` must use the `YYYY-MM-DD` format.
+- `BirthDate` is required and must use the `YYYY-MM-DD` format.
 - This is the format accepted by the API and should be sent as a string.
 
 ### Create a genre
@@ -75,7 +75,6 @@ Use `POST /api/genres` to create a single genre.
 ```
 
 - For a genre, only the `Name` field is used.
-- No date or ID is required when creating a genre.
 
 ### Patch an actor
 
@@ -111,25 +110,25 @@ Use `POST /api/movies` to create a movie and optionally connect actors and genre
 
 ```json
 {
-  "Title": "The Dark Knight",
-  "ReleaseYear": 2008,
-  "Duration": "2h32m",
+  "Title": "Jagten",
+  "ReleaseYear": 2012,
+  "Duration": "1h55m",
   "Actors": [
     {
-      "Name": "Heath Ledger",
-      "BirthDate": "1979-04-04"
+      "Name": "Mads Mikkelsen",
+      "BirthDate": "1965-11-22"
     },
     {
-      "Name": "Christian Bale",
-      "BirthDate": "1974-01-30"
+      "Name": "Thomas Bo Larsen",
+      "BirthDate": "1963-11-27"
     }
   ],
   "Genres": [
     {
-      "Name": "Thriller"
+      "Name": "Drama"
     },
     {
-      "Name": "Psychological Drama"
+      "Name": "Tragedy"
     }
   ]
 }
@@ -137,7 +136,7 @@ Use `POST /api/movies` to create a movie and optionally connect actors and genre
 
 - `Title` is the movie title.
 - `ReleaseYear` is the release year as an integer, for example `2008`.
-- `Duration` is sent as a Go-style duration string such as `"2h32m"`, `"1h36m"`, or `"90m"`. The API parses this value using Go duration syntax, so the proper format is a string like `"1h36m"`.
+- `Duration` is sent as a Go-style duration string such as `"2h32m"`, `"1h36m"`, or `"90m"`. The API parses this value using Go duration syntax, so the proper format is a string like `"1h36m"`, but it also cleans spaces if user happens to add `"1h 36m  "`.
 - Actor objects inside the movie follow the same rules as standalone actors: each actor needs `Name` and `BirthDate` in `YYYY-MM-DD` format.
 - Genre objects inside the movie follow the same rules as standalone genres: only `Name` is required.
 - You can add as many actors and genres as you want in the list.
@@ -164,6 +163,8 @@ Use `PATCH /api/movies/{id}` to update a movie partially.
 - For example, if you do not include `Title`, the title is not changed.
 - If you do not include `ReleaseYear`, the release year is not changed.
 - If you do not include `Duration`, the duration is not changed.
+- If you do not include `Actors`, the actor's list is not changed.
+- If you do not include `Genres`, the genre's list is not changed.
 - The duration must still be in a valid duration-like format such as `"2h44m"` or `"90m"`.
 
 #### Example 2: update only the relationship lists
@@ -262,18 +263,6 @@ GET /api/movies?page=0&size=10
 ```
 
 Paginated responses contain `results`, `page`, and `size`. Invalid pagination values return `400 Bad Request`.
-
-## PATCH RULES 
-
-Rules how to use PATCH to add and remove actors and genres:
-
-- if "Genres": or "Actors": is missing from the body of the PATCH request, the respective values won't be updated.
-- If you input "Genres": or "Actors": with an empty array it will remove all the actors and/or genres with that PATCH request
-- If you add an actor or genre with PATCH, and you don't include the other actors in the movie, the handler will interpret it that you wish to delete the other actors/genres, and have the new added actors/genres be the only ones involved in the movie
-  - Therefore, to add only one new actor/genre to a movie, you need to list all the previous actors currently connected to the movie in the database. For example, you can use the endpoint `GET /api/movies/{id}/actors` to get all the actors in one movie.
-- You can add newly create actors and genres by writing their necessary data without the ID value.
-
-- To PATCH, use PATCH endpoint `/api/movies/{id}` in Postman or a similar software, or use terminal and `-curl`:
 
 ## Deletion rules
 

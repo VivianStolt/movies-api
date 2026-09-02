@@ -130,8 +130,9 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 			return
 		}
 		defer r.Body.Close()
-
-		minutes, err := time.ParseDuration(strings.TrimSpace(newMovie.DurationStr))
+		splitted := strings.Split(strings.TrimSpace(newMovie.DurationStr), " ")
+		trimmed := strings.Join(splitted, "")
+		minutes, err := time.ParseDuration(trimmed)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
