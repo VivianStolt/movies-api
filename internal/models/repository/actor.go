@@ -164,7 +164,7 @@ func (repository *ActorRepository) Delete(ctx context.Context, id string, force 
 			}
 			return err
 		}
-		if !moviesString.Valid {
+		if !moviesString.Valid || moviesString.String == "0" {
 			result, err := repository.DB.ExecContext(ctx, constants.DeleteActor, id)
 			if err != nil {
 				return err
