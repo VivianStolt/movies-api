@@ -418,30 +418,85 @@ func (service *Service) FindActorsByMovieID() http.HandlerFunc {
 func (service *Service) UpdateMovie() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
-		var updateMovie models.Movie
-		if err := json.NewDecoder(r.Body).Decode(&updateMovie); err != nil {
+		var patch struct {
+			Title       *string        `json:"Title"`
+			ReleaseYear *int           `json:"ReleaseYear"`
+			Duration    *string        `json:"Duration"`
+			Actors      []models.Actor `json:"Actors"`
+			Genres      []models.Genre `json:"Genres"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&patch); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		minutes, err := time.ParseDuration(updateMovie.DurationStr)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
+
+		var updateMovie models.Movie
+		if patch.Title != nil {
+			updateMovie.Title = strings.TrimSpace(*patch.Title)
+			if updateMovie.Title == "" {
+				http.Error(w, "Movie title cannot be empty", http.StatusBadRequest)
+				return
+			}
 		}
-		updateMovie.Duration = int(minutes.Minutes())
-		if updateMovie.Title != "" && strings.TrimSpace(updateMovie.Title) == "" {
-			http.Error(w, "Movie title cannot be empty", http.StatusBadRequest)
-			return
+		if patch.ReleaseYear != nil {
+			if *patch.ReleaseYear <= 0 {
+				http.Error(w, "Release year must be a positive number", http.StatusBadRequest)
+				return
+			}
+			updateMovie.ReleaseYear = *patch.ReleaseYear
 		}
-		if updateMovie.Duration < 0 {
-			http.Error(w, "Duration must be a positive number", http.StatusBadRequest)
-			return
+		if patch.Duration != nil {
+			splitted := strings.Split(strings.TrimSpace(*patch.Duration), " ")
+			trimmed := strings.Join(splitted, "")
+			minutes, err := time.ParseDuration(trimmed)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			updateMovie.Duration = int(minutes.Minutes())
+			if updateMovie.Duration <= 0 {
+				http.Error(w, "Duration must be a positive number", http.StatusBadRequest)
+				return
+			}
 		}
-		if updateMovie.ReleaseYear < 0 {
-			http.Error(w, "Release year must be a positive number", http.StatusBadRequest)
-			return
-		}
+		updateMovie.Actors = patch.Actors
+		updateMovie.Genres = patch.Genres
+
 		ctx := r.Context()
+		for _, genre := range updateMovie.Genres {
+			err := service.ValidateNewGenre(ctx, genre)
+			if err != nil {
+				var customErr *customerrors.CustomError
+				if errors.As(err, &customErr) {
+					if customErr.Status == http.StatusConflict {
+						continue
+					}
+					http.Error(w, customErr.Error(), customErr.Status)
+					return
+				}
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+		}
+
+		for _, updatedActor := range updateMovie.Actors {
+
+			err := service.ValidateNewActor(ctx, updatedActor)
+			if err != nil {
+				var customErr *customerrors.CustomError
+				if errors.As(err, &customErr) {
+					if customErr.Status == http.StatusConflict {
+						continue
+					}
+					http.Error(w, customErr.Error(), customErr.Status)
+					return
+				}
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+
+		}
+
 		if err := service.Movies.Update(ctx, id, updateMovie); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
