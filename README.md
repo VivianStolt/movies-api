@@ -108,6 +108,28 @@ Use `PATCH /api/genres/{id}` to update a genre.
 
 Use `POST /api/movies` to create a movie and optionally connect actors and genres.
 
+#### Required fields for movie creation
+
+- `Title`: required; the movie title.
+- `ReleaseYear`: required; integer release year such as `2008`.
+- `Duration`: required; Go-style duration string such as `"2h32m"`, `"1h36m"`, or `"90m"`.
+
+#### Optional fields for movie creation
+
+- `Actors`: optional array of actor objects.
+- `Genres`: optional array of genre objects.
+
+If you include `Actors`, each actor object must contain:
+
+- `Name`: required
+- `BirthDate`: required in `YYYY-MM-DD` format
+
+If you include `Genres`, each genre object must contain:
+
+- `Name`: required
+
+Example request:
+
 ```json
 {
   "Title": "Jagten",
@@ -134,12 +156,9 @@ Use `POST /api/movies` to create a movie and optionally connect actors and genre
 }
 ```
 
-- `Title` is the movie title.
-- `ReleaseYear` is the release year as an integer, for example `2008`.
-- `Duration` is sent as a Go-style duration string such as `"2h32m"`, `"1h36m"`, or `"90m"`. The API parses this value using Go duration syntax, so the proper format is a string like `"1h36m"`, but it also cleans spaces if user happens to add `"1h 36m  "`.
-- Actor objects inside the movie follow the same rules as standalone actors: each actor needs `Name` and `BirthDate` in `YYYY-MM-DD` format.
-- Genre objects inside the movie follow the same rules as standalone genres: only `Name` is required.
-- You can add as many actors and genres as you want in the list.
+- The API accepts a movie with only the required fields and no `Actors` or `Genres` list.
+- `Duration` is parsed using Go duration syntax, so the proper format is a string like `"1h36m"`; spaces are cleaned automatically if needed, such as `"1h 36m  "`.
+- You can add as many actors and genres as you want in each list.
 - If an actor or genre already exists in the database, the API reuses it automatically.
 - If the actor or genre does not exist yet, it is created automatically when the movie is created.
 - This means you do not need to create the actor/genre separately before creating the movie, unless you want to manage them independently first.
