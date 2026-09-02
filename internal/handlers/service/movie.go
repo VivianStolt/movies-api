@@ -376,13 +376,18 @@ func (service *Service) FindActorsByMovieID() http.HandlerFunc {
 			actorMap[a.ID] = a
 		}
 
+		movieActors := []models.Actor{}
 		if movie.ActorIDs == "" {
-			http.Error(w, "Actor IDs are empty", http.StatusNotFound)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			if err := writeResults(w, r, movieActors, 0); err != nil {
+				writeError(w, err)
+				return
+			}
 			return
 		}
 
 		actorIDsString := strings.Split(movie.ActorIDs, ",")
-		var movieActors []models.Actor
 		for _, idString := range actorIDsString {
 			if idString == "" {
 				continue
