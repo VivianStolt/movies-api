@@ -436,7 +436,7 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 		decoder := json.NewDecoder(r.Body)
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&patch); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
 
@@ -444,13 +444,13 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 		if patch.Title != nil {
 			updateMovie.Title = strings.TrimSpace(*patch.Title)
 			if updateMovie.Title == "" {
-				http.Error(w, "Movie title cannot be empty", http.StatusBadRequest)
+				writeError(w, customerrors.ErrBadRequest("Movie title cannot be empty"))
 				return
 			}
 		}
 		if patch.ReleaseYear != nil {
 			if *patch.ReleaseYear <= 0 {
-				http.Error(w, "Release year must be a positive number", http.StatusBadRequest)
+				writeError(w, customerrors.ErrBadRequest("Release year must be a positive number"))
 				return
 			}
 			updateMovie.ReleaseYear = *patch.ReleaseYear
@@ -460,12 +460,12 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 			trimmed := strings.Join(splitted, "")
 			minutes, err := time.ParseDuration(trimmed)
 			if err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
+				writeError(w, customerrors.ErrBadRequest(err.Error()))
 				return
 			}
 			updateMovie.Duration = int(minutes.Minutes())
 			if updateMovie.Duration <= 0 {
-				http.Error(w, "Duration must be a positive number", http.StatusBadRequest)
+				writeError(w, customerrors.ErrBadRequest("Duration must be a positive number"))
 				return
 			}
 		}
@@ -481,10 +481,10 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 					if customErr.Status == http.StatusConflict {
 						continue
 					}
-					http.Error(w, customErr.Error(), customErr.Status)
+					writeError(w, customErr)
 					return
 				}
-				http.Error(w, err.Error(), http.StatusBadRequest)
+				writeError(w, customerrors.ErrBadRequest(err.Error()))
 				return
 			}
 		}
@@ -498,28 +498,28 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 					if customErr.Status == http.StatusConflict {
 						continue
 					}
-					http.Error(w, customErr.Error(), customErr.Status)
+					writeError(w, customErr)
 					return
 				}
-				http.Error(w, err.Error(), http.StatusBadRequest)
+				writeError(w, customerrors.ErrBadRequest(err.Error()))
 				return
 			}
 
 		}
 
 		if err := service.Movies.Update(ctx, id, updateMovie); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 
 		updated, err := service.Movies.FindByID(ctx, id)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 		updatedData, err := service.parseMovieData([]*models.Movie{&updated}, ctx)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
