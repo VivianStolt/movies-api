@@ -10,11 +10,12 @@ import (
 	"movies-API/internal/models"
 	"net/http"
 	"strconv"
-	"strings"
+	//"strings"
 	"time"
 )
 
 func (service *Service) ValidateNewActor(ctx context.Context, actor models.Actor) error {
+
 	if actor.Name == "" {
 		return customerrors.ErrBadRequest("Error: Actor name cannot be empty")
 	}
@@ -149,22 +150,32 @@ func (service *Service) UpdateActor() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		var updateActor models.Actor
+
+		// var patchActor struct {
+		// 	Name       *string        `json:"Name"`
+		// 	BirthDate *string           `json:"BirthDate"`
+		// }
+		// decoder := json.NewDecoder(r.Body)
+		// decoder.DisallowUnknownFields()
+		// if err := decoder.Decode(&patchActor); err != nil {
+		// 	http.Error(w, err.Error(), http.StatusBadRequest)
+		// 	return
+		// }
+
 		if err := json.NewDecoder(r.Body).Decode(&updateActor); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 
-		if updateActor.Name != "" && strings.TrimSpace(updateActor.Name) == "" {
-			http.Error(w, "Actor name cannot be empty", http.StatusBadRequest)
-			return
-		}
 		ctx := r.Context()
 
-		err := service.ValidateNewActor(ctx, updateActor)
+		err := service.ValidatePatchedActor(ctx, updateActor)
 		if err != nil {
 			writeError(w, err)
 			return
 		}
+
+		//updateActor.Name = strings.TrimSpace(*patchActor.Name)
 
 		if err := service.Actors.Update(ctx, id, updateActor); err != nil {
 			writeError(w, err)
@@ -181,4 +192,38 @@ func (service *Service) UpdateActor() http.HandlerFunc {
 		w.WriteHeader(http.StatusAccepted)
 		json.NewEncoder(w).Encode(updated)
 	}
+}
+
+func (service *Service) ValidatePatchedActor(ctx context.Context, actor models.Actor) error {
+
+	
+	if len(actor.Name) > 0 {
+
+	if actor.Name == "" {
+		return customerrors.ErrBadRequest("Error: Actor name cannot be empty")
+	}
+
+	}
+
+	if len(actor.BirthDate) > 0 {
+
+	date, err := time.Parse(constants.FORMAT, actor.BirthDate)
+	if err != nil {
+		return customerrors.ErrBadRequest("Invalid date format, use YYYY-MM-DD")
+	}
+	if time.Now().Compare(date) < 0 {
+		return customerrors.ErrBadRequest("Date can't be in the future.")
+	}
+
+	}
+
+	found, err := service.Actors.BirthdayDuplicate(ctx, actor.Name, actor.BirthDate)
+	if err != nil {
+		return customerrors.ErrConflict("Actor same name and same birthday already in the database.")
+	}
+
+	if found {
+		return customerrors.ErrConflict("Actor same name and same birthday already in the database.")
+	}
+	return nil
 }
