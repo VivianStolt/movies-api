@@ -136,7 +136,9 @@ func (service *Service) UpdateGenre() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		var updateGenre models.Genre
-		if err := json.NewDecoder(r.Body).Decode(&updateGenre); err != nil {
+		decoder := json.NewDecoder(r.Body)
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&updateGenre); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}

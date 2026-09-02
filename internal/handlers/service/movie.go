@@ -425,7 +425,9 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 			Actors      []models.Actor `json:"Actors"`
 			Genres      []models.Genre `json:"Genres"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&patch); err != nil {
+		decoder := json.NewDecoder(r.Body)
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&patch); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
