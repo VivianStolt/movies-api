@@ -84,7 +84,9 @@ func (service *Service) CreateActor() http.HandlerFunc {
 		ctx := r.Context()
 
 		var newActor models.Actor
-		if err := json.NewDecoder(r.Body).Decode(&newActor); err != nil {
+		decoder := json.NewDecoder(r.Body)
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&newActor); err != nil {
 			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
@@ -151,19 +153,9 @@ func (service *Service) UpdateActor() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		var updateActor models.Actor
-
-		// var patchActor struct {
-		// 	Name       *string        `json:"Name"`
-		// 	BirthDate *string           `json:"BirthDate"`
-		// }
-		// decoder := json.NewDecoder(r.Body)
-		// decoder.DisallowUnknownFields()
-		// if err := decoder.Decode(&patchActor); err != nil {
-		// 	http.Error(w, err.Error(), http.StatusBadRequest)
-		// 	return
-		// }
-
-		if err := json.NewDecoder(r.Body).Decode(&updateActor); err != nil {
+		decoder := json.NewDecoder(r.Body)
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&updateActor); err != nil {
 			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
@@ -175,8 +167,6 @@ func (service *Service) UpdateActor() http.HandlerFunc {
 			writeError(w, err)
 			return
 		}
-
-		//updateActor.Name = strings.TrimSpace(*patchActor.Name)
 
 		if err := service.Actors.Update(ctx, id, updateActor); err != nil {
 			writeError(w, err)

@@ -63,7 +63,9 @@ func (service *Service) CreateGenre() http.HandlerFunc {
 		ctx := r.Context()
 
 		var newGenre models.Genre
-		if err := json.NewDecoder(r.Body).Decode(&newGenre); err != nil {
+		decoder := json.NewDecoder(r.Body)
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&newGenre); err != nil {
 			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}

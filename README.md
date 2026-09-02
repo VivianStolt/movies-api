@@ -123,10 +123,14 @@ If you include `Actors`, each actor object must contain:
 
 - `Name`: required
 - `BirthDate`: required in `YYYY-MM-DD` format
+- Use either an existing actor's `ID` by itself, or provide `Name` and `BirthDate` without an `ID` to find or create an actor.
 
 If you include `Genres`, each genre object must contain:
 
 - `Name`: required
+- Use either an existing genre's `ID` by itself, or provide `Name` without an `ID` to find or create a genre.
+
+When an actor or genre object contains an `ID`, it must contain only `ID`; adding any other field returns `400 Bad Request`. Without an `ID`, the normal required fields apply.
 
 Example request:
 

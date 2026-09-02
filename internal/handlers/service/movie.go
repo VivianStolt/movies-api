@@ -122,7 +122,9 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		var newMovie models.Movie
-		if err := json.NewDecoder(r.Body).Decode(&newMovie); err != nil {
+		decoder := json.NewDecoder(r.Body)
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&newMovie); err != nil {
 			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
@@ -131,7 +133,7 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 		trimmed := strings.Join(splitted, "")
 		minutes, err := time.ParseDuration(trimmed)
 		if err != nil {
-			writeError(w, err)
+			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
 		newMovie.Duration = int(minutes.Minutes())
@@ -144,6 +146,10 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 
 		for _, genre := range newMovie.Genres {
 			if genre.ID > 0 {
+				if strings.TrimSpace(genre.Name) != "" {
+					writeError(w, customerrors.ErrBadRequest("A genre with an ID cannot contain any other fields"))
+					return
+				}
 				continue
 			}
 			err = service.ValidateNewGenre(ctx, genre)
@@ -163,6 +169,10 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 
 		for _, updatedActor := range newMovie.Actors {
 			if updatedActor.ID > 0 {
+				if strings.TrimSpace(updatedActor.Name) != "" || updatedActor.BirthDate != "" {
+					writeError(w, customerrors.ErrBadRequest("An actor with an ID cannot contain any other fields"))
+					return
+				}
 				continue
 			}
 
@@ -474,6 +484,13 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 
 		ctx := r.Context()
 		for _, genre := range updateMovie.Genres {
+			if genre.ID > 0 {
+				if strings.TrimSpace(genre.Name) != "" {
+					writeError(w, customerrors.ErrBadRequest("A genre with an ID cannot contain any other fields"))
+					return
+				}
+				continue
+			}
 			err := service.ValidateNewGenre(ctx, genre)
 			if err != nil {
 				var customErr *customerrors.CustomError
@@ -490,6 +507,13 @@ func (service *Service) UpdateMovie() http.HandlerFunc {
 		}
 
 		for _, updatedActor := range updateMovie.Actors {
+			if updatedActor.ID > 0 {
+				if strings.TrimSpace(updatedActor.Name) != "" || updatedActor.BirthDate != "" {
+					writeError(w, customerrors.ErrBadRequest("An actor with an ID cannot contain any other fields"))
+					return
+				}
+				continue
+			}
 
 			err := service.ValidateNewActor(ctx, updatedActor)
 			if err != nil {
