@@ -146,7 +146,7 @@ func (repository *GenreRepository) Delete(ctx context.Context, id string, force 
 				return customerrors.ErrNotFound()
 			}
 		} else {
-			return fmt.Errorf("Cannot delete genre '%s' because it has %s associated movies", genreName.String, moviesString.String)
+			return customerrors.ErrBadRequest(fmt.Sprintf("Cannot delete genre '%s' because it has %s associated movies", genreName.String, moviesString.String))
 		}
 	}
 	return nil

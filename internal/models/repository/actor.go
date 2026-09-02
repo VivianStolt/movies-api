@@ -177,7 +177,7 @@ func (repository *ActorRepository) Delete(ctx context.Context, id string, force 
 				return customerrors.ErrNotFound()
 			}
 		} else {
-			return fmt.Errorf("Actor has connections with these movies: %s", moviesString.String)
+			return customerrors.ErrBadRequest(fmt.Sprintf("Actor has connections with these movies: %s", moviesString.String))
 		}
 	}
 	return nil
