@@ -44,13 +44,13 @@ func (service *Service) FindMovies() http.HandlerFunc {
 
 		total, err := service.Movies.CountAll(ctx, countQuery, countArgs...)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 
 		movies, err := service.Movies.FindAll(ctx, filteredQuery, filterArgs...)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 		movies, err = service.parseMovieData(movies, ctx)
@@ -59,14 +59,14 @@ func (service *Service) FindMovies() http.HandlerFunc {
 			return
 		}
 		if movies == nil {
-			http.Error(w, "No results", http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest("No results"))
 			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		if err := writeResults(w, r, movies, total); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 		}
 	}
 }
@@ -123,7 +123,7 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 		ctx := r.Context()
 		var newMovie models.Movie
 		if err := json.NewDecoder(r.Body).Decode(&newMovie); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
 		defer r.Body.Close()
@@ -131,7 +131,7 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 		trimmed := strings.Join(splitted, "")
 		minutes, err := time.ParseDuration(trimmed)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 		newMovie.Duration = int(minutes.Minutes())
@@ -153,10 +153,10 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 					if customErr.Status == http.StatusConflict {
 						continue
 					}
-					http.Error(w, customErr.Error(), customErr.Status)
+					writeError(w, customErr)
 					return
 				}
-				http.Error(w, err.Error(), http.StatusBadRequest)
+				writeError(w, customerrors.ErrBadRequest(err.Error()))
 				return
 			}
 		}
@@ -173,10 +173,10 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 					if customErr.Status == http.StatusConflict {
 						continue
 					}
-					http.Error(w, customErr.Error(), customErr.Status)
+					writeError(w, customErr)
 					return
 				}
-				http.Error(w, err.Error(), http.StatusBadRequest)
+				writeError(w, customerrors.ErrBadRequest(err.Error()))
 				return
 			}
 
@@ -186,22 +186,22 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 		if err != nil {
 			var customErr *customerrors.CustomError
 			if errors.As(err, &customErr) {
-				http.Error(w, err.Error(), customErr.Status)
+				writeError(w, customErr)
 				return
 			} else {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				writeError(w, err)
 				return
 			}
 		}
 
 		created, err := service.Movies.FindByID(ctx, strconv.Itoa(id))
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 		movie, err := service.parseMovieData([]*models.Movie{&created}, ctx)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -214,7 +214,7 @@ func (service *Service) FindMoviesByID() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if _, err := strconv.Atoi(id); err != nil {
-			http.Error(w, "Movie ID must be a valid number.", http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest("Movie ID must be a valid number."))
 			return
 		}
 
@@ -223,10 +223,10 @@ func (service *Service) FindMoviesByID() http.HandlerFunc {
 		if err != nil {
 			var ErrCheck *customerrors.CustomError
 			if errors.As(err, &ErrCheck) {
-				http.Error(w, err.Error(), ErrCheck.Status)
+				writeError(w, ErrCheck)
 				return
 			}
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
 
@@ -234,7 +234,7 @@ func (service *Service) FindMoviesByID() http.HandlerFunc {
 
 		movies, err = service.parseMovieData(movies, ctx)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 
@@ -249,7 +249,7 @@ func (service *Service) DeleteMovie() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if _, err := strconv.Atoi(id); err != nil {
-			http.Error(w, "Movie ID must be a valid number.", http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest("Movie ID must be a valid number."))
 			return
 		}
 		force := r.URL.Query().Get("force") == "true"
@@ -257,9 +257,9 @@ func (service *Service) DeleteMovie() http.HandlerFunc {
 		if err := service.Movies.Delete(ctx, id, force); err != nil {
 			var customErr *customerrors.CustomError
 			if errors.As(err, &customErr) {
-				http.Error(w, err.Error(), customErr.Status)
+				writeError(w, customErr)
 			} else {
-				http.Error(w, err.Error(), http.StatusBadRequest)
+				writeError(w, customerrors.ErrBadRequest(err.Error()))
 			}
 			return
 		}

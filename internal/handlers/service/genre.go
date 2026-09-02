@@ -34,24 +34,24 @@ func (service *Service) FindAllGenres() http.HandlerFunc {
 		ctx := r.Context()
 		pagination, args, err := pagination(r)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
 		genres, err := service.Genres.FindAll(ctx, pagination, args...)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 		total, err := service.Genres.CountAll(ctx)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		if err := writeResults(w, r, genres, total); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 		}
 
 	}
@@ -64,7 +64,7 @@ func (service *Service) CreateGenre() http.HandlerFunc {
 
 		var newGenre models.Genre
 		if err := json.NewDecoder(r.Body).Decode(&newGenre); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
 		defer r.Body.Close()
@@ -83,7 +83,7 @@ func (service *Service) CreateGenre() http.HandlerFunc {
 
 		created, err := service.Genres.FindByID(ctx, strconv.Itoa(id))
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -97,7 +97,7 @@ func (service *Service) FindGenreByID() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if _, err := strconv.Atoi(id); err != nil {
-			http.Error(w, "Genre ID must be a valid number.", http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest("Genre ID must be a valid number."))
 			return
 		}
 		ctx := r.Context()
@@ -118,7 +118,7 @@ func (service *Service) DeleteGenre() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if _, err := strconv.Atoi(id); err != nil {
-			http.Error(w, "Genre ID must be a valid number.", http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest("Genre ID must be a valid number."))
 			return
 		}
 		force := r.URL.Query().Get("force") == "true"
@@ -139,12 +139,12 @@ func (service *Service) UpdateGenre() http.HandlerFunc {
 		decoder := json.NewDecoder(r.Body)
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&updateGenre); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
 		updateGenre.Name = strings.TrimSpace(updateGenre.Name)
 		if updateGenre.Name == "" {
-			http.Error(w, "Genre name cannot be empty", http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest("Genre name cannot be empty"))
 			return
 		}
 		ctx := r.Context()
@@ -155,7 +155,7 @@ func (service *Service) UpdateGenre() http.HandlerFunc {
 
 		updated, err := service.Genres.FindByID(ctx, id)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")

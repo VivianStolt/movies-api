@@ -10,6 +10,7 @@ import (
 	"movies-API/internal/models"
 	"net/http"
 	"strconv"
+
 	//"strings"
 	"time"
 )
@@ -53,13 +54,13 @@ func (service *Service) FindAllActors() http.HandlerFunc {
 			}
 			total, err := service.Actors.CountAll(ctx)
 			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				writeError(w, err)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusOK)
 			if err := writeResults(w, r, actors, total); err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				writeError(w, err)
 			}
 			return
 		}
@@ -84,7 +85,7 @@ func (service *Service) CreateActor() http.HandlerFunc {
 
 		var newActor models.Actor
 		if err := json.NewDecoder(r.Body).Decode(&newActor); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
 		defer r.Body.Close()
@@ -103,7 +104,7 @@ func (service *Service) CreateActor() http.HandlerFunc {
 
 		created, err := service.Actors.FindByID(ctx, strconv.Itoa(id))
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -163,7 +164,7 @@ func (service *Service) UpdateActor() http.HandlerFunc {
 		// }
 
 		if err := json.NewDecoder(r.Body).Decode(&updateActor); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeError(w, customerrors.ErrBadRequest(err.Error()))
 			return
 		}
 
@@ -184,7 +185,7 @@ func (service *Service) UpdateActor() http.HandlerFunc {
 
 		updated, err := service.Actors.FindByID(ctx, id)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeError(w, err)
 			return
 		}
 
@@ -196,24 +197,23 @@ func (service *Service) UpdateActor() http.HandlerFunc {
 
 func (service *Service) ValidatePatchedActor(ctx context.Context, actor models.Actor) error {
 
-	
 	if len(actor.Name) > 0 {
 
-	if actor.Name == "" {
-		return customerrors.ErrBadRequest("Error: Actor name cannot be empty")
-	}
+		if actor.Name == "" {
+			return customerrors.ErrBadRequest("Error: Actor name cannot be empty")
+		}
 
 	}
 
 	if len(actor.BirthDate) > 0 {
 
-	date, err := time.Parse(constants.FORMAT, actor.BirthDate)
-	if err != nil {
-		return customerrors.ErrBadRequest("Invalid date format, use YYYY-MM-DD")
-	}
-	if time.Now().Compare(date) < 0 {
-		return customerrors.ErrBadRequest("Date can't be in the future.")
-	}
+		date, err := time.Parse(constants.FORMAT, actor.BirthDate)
+		if err != nil {
+			return customerrors.ErrBadRequest("Invalid date format, use YYYY-MM-DD")
+		}
+		if time.Now().Compare(date) < 0 {
+			return customerrors.ErrBadRequest("Date can't be in the future.")
+		}
 
 	}
 
