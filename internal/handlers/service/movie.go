@@ -146,6 +146,9 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 		}
 
 		for _, genre := range newMovie.Genres {
+			if genre.ID > 0 {
+				continue
+			}
 			err = service.ValidateNewGenre(ctx, genre)
 			if err != nil {
 				var customErr *customerrors.CustomError
@@ -162,6 +165,9 @@ func (service *Service) CreateMovie() http.HandlerFunc {
 		}
 
 		for _, updatedActor := range newMovie.Actors {
+			if updatedActor.ID > 0 {
+				continue
+			}
 
 			err = service.ValidateNewActor(ctx, updatedActor)
 			if err != nil {
